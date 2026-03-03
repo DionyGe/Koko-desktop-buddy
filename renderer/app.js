@@ -39,9 +39,17 @@
   // Initialize Live2D model
   renderer.init(container);
 
-  // IPC listeners
+  // IPC listeners — registered immediately so no messages are missed,
+  // but handlers guard against uninitialized state internally
   if (window.aniya && window.aniya.onSceneChanged) {
-    window.aniya.onSceneChanged((data) => scene.onSceneChanged(data));
+    window.aniya.onSceneChanged((data) => {
+      // Buffer scene changes until renderer is ready
+      if (!renderer.ready) {
+        renderer.onReady(() => scene.onSceneChanged(data));
+      } else {
+        scene.onSceneChanged(data);
+      }
+    });
   }
   if (window.aniya && window.aniya.onNotify) {
     window.aniya.onNotify((data) => notify.handle(data));

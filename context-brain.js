@@ -57,7 +57,8 @@ class ContextBrain extends EventEmitter {
     super();
     this._lastReactionTime = 0;
     this._reactionTimestamps = [];   // timestamps of reactions in current hour
-    this._lateNightTriggered = false; // once per session
+    this._lateNightTriggered = false;
+    this._lateNightDate = '';  // date string when flag was set, resets on new day
     this._lastTitle = '';
     this._lastApp = '';
   }
@@ -96,10 +97,12 @@ class ContextBrain extends EventEmitter {
     for (const pattern of PATTERNS) {
       if (!pattern.test(context)) continue;
 
-      // Late-night: once per session
+      // Late-night: once per calendar day (resets across midnight)
       if (pattern.name === 'late-night') {
-        if (this._lateNightTriggered) continue;
+        const today = new Date().toDateString();
+        if (this._lateNightTriggered && this._lateNightDate === today) continue;
         this._lateNightTriggered = true;
+        this._lateNightDate = today;
       }
 
       // Roll probability

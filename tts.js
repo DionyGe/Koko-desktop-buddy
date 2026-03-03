@@ -20,12 +20,11 @@ function loadApiKey() {
 
 let warned = false;
 let currentAbort = null;
-let lastTmpFile = null;
+const tmpFiles = [];  // track ALL temp files for cleanup
 
-function cleanupTmpFile() {
-  if (lastTmpFile) {
-    fs.unlink(lastTmpFile, () => {});
-    lastTmpFile = null;
+function cleanupTmpFiles() {
+  while (tmpFiles.length > 0) {
+    fs.unlink(tmpFiles.pop(), () => {});
   }
 }
 
@@ -78,11 +77,11 @@ function init() {
 
       const buffer = await res.arrayBuffer();
 
-      // Write to temp file instead of base64 encoding
-      cleanupTmpFile();
+      // Write to temp file — clean up previous before writing new
+      cleanupTmpFiles();
       const tmpFile = path.join(os.tmpdir(), `aniya-tts-${Date.now()}.mp3`);
       fs.writeFileSync(tmpFile, Buffer.from(buffer));
-      lastTmpFile = tmpFile;
+      tmpFiles.push(tmpFile);
 
       clearTimeout(timeout);
       console.log(`[TTS] Generated audio for: "${text.slice(0, 30)}..." (${buffer.byteLength} bytes → ${tmpFile})`);
@@ -101,7 +100,7 @@ function init() {
 }
 
 function cleanup() {
-  cleanupTmpFile();
+  cleanupTmpFiles();
 }
 
 module.exports = { init, cleanup };

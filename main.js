@@ -120,7 +120,7 @@ function createWindow() {
 
   // Capture renderer console output for debugging
   mainWindow.webContents.on('console-message', (_event, level, message) => {
-    const prefix = ['LOG', 'WARN', 'ERR'][level] || 'LOG';
+    const prefix = ['DEBUG', 'LOG', 'WARN', 'ERR'][level] || 'LOG';
     console.log(`[Renderer ${prefix}] ${message}`);
   });
 
