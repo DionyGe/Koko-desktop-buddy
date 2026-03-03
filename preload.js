@@ -3,16 +3,14 @@ const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('aniya', {
   // Receive notifications from main process (HTTP server / daily script)
   onNotify: (callback) => {
-    ipcRenderer.on('notify', (event, data) => {
-      callback(data);
-    });
+    ipcRenderer.removeAllListeners('notify');
+    ipcRenderer.on('notify', (event, data) => callback(data));
   },
 
   // Receive scene changes from desktop monitor
   onSceneChanged: (callback) => {
-    ipcRenderer.on('scene-changed', (event, data) => {
-      callback(data);
-    });
+    ipcRenderer.removeAllListeners('scene-changed');
+    ipcRenderer.on('scene-changed', (event, data) => callback(data));
   },
 
   // Chat with Anya via LLM Bridge (returns Promise<string>)
@@ -22,9 +20,8 @@ contextBridge.exposeInMainWorld('aniya', {
 
   // Receive streaming chat chunks from LLM
   onChatStream: (callback) => {
-    ipcRenderer.on('chat-stream', (event, data) => {
-      callback(data);
-    });
+    ipcRenderer.removeAllListeners('chat-stream');
+    ipcRenderer.on('chat-stream', (event, data) => callback(data));
   },
 
   // Toggle mouse passthrough (true = clicks pass through)

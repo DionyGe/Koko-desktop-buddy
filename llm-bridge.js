@@ -17,6 +17,7 @@ class LLMBridge {
     this.characterPrompt = '';
     this._chatHistory = [];
     this._memoryTracker = null;
+    this._chatLock = Promise.resolve(); // async mutex for chatStream
     try {
       this.characterPrompt = fs.readFileSync(PROMPT_PATH, 'utf-8');
     } catch (err) {
@@ -93,8 +94,22 @@ class LLMBridge {
     }
   }
 
-  // Streaming chat with conversation history
+  // Streaming chat with conversation history (mutex-protected)
   async chatStream(userMessage, onChunk, { timeout = 30000 } = {}) {
+    // Async mutex — serialize concurrent chatStream calls to protect _chatHistory
+    let unlock;
+    const prev = this._chatLock;
+    this._chatLock = new Promise(resolve => { unlock = resolve; });
+    await prev;
+
+    try {
+      return await this._chatStreamInner(userMessage, onChunk, timeout);
+    } finally {
+      unlock();
+    }
+  }
+
+  async _chatStreamInner(userMessage, onChunk, timeout) {
     const provider = this._getProvider();
     const model = this._getModel(provider);
     const apiKey = this._getApiKey(provider);
@@ -137,9 +152,10 @@ class LLMBridge {
       // Append assistant reply to history
       this._chatHistory.push({ role: 'assistant', content: fullReply });
 
-      // Trim history to MAX_CHAT_HISTORY (evict oldest pair)
+      // Trim history to MAX_CHAT_HISTORY — evict oldest user+assistant pair
+      // to maintain the user-first alternation required by APIs
       while (this._chatHistory.length > MAX_CHAT_HISTORY) {
-        this._chatHistory.shift();
+        this._chatHistory.splice(0, 2);
       }
 
       return fullReply;

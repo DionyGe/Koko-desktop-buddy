@@ -20,8 +20,6 @@ function loadApiKey() {
   return '';
 }
 
-const FISH_API_KEY = loadApiKey();
-
 let warned = false;
 let currentAbort = null;
 let lastTmpFile = null;
@@ -35,7 +33,9 @@ function cleanupTmpFile() {
 
 function init() {
   ipcMain.handle('tts-speak', async (_, text) => {
-    if (!FISH_API_KEY) {
+    const apiKey = loadApiKey();
+    if (apiKey) warned = false;
+    if (!apiKey) {
       if (!warned) {
         console.warn('[TTS] No API key configured — TTS disabled. Set FISH_API_KEY env var or fishApiKey in ~/.aniya-config.json');
         warned = true;
@@ -61,7 +61,7 @@ function init() {
       const res = await fetch(FISH_API_URL, {
         method: 'POST',
         headers: {
-          'Authorization': `Bearer ${FISH_API_KEY}`,
+          'Authorization': `Bearer ${apiKey}`,
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({

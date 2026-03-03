@@ -39,6 +39,8 @@ class DesktopMonitor extends EventEmitter {
     this._lastActivityTime = Date.now();
     this._previousApp = '';
     this._previousTitle = '';
+    this._lastOverworkEmit = 0;
+    this._lastLateNightEmit = 0;
   }
 
   get currentScene() { return this._currentScene; }
@@ -97,6 +99,7 @@ class DesktopMonitor extends EventEmitter {
         this._workStartTime = Date.now();
       } else if (!isWorking) {
         this._workStartTime = null;
+        this._lastOverworkEmit = 0;  // reset cooldown when work session ends
       }
 
       // Record to behavioral memory
@@ -134,22 +137,29 @@ class DesktopMonitor extends EventEmitter {
         console.log(`[DesktopMonitor] Scene: ${oldScene} → ${newScene} (app: ${frontApp}, music: ${musicState})`);
       }
 
-      // Overwork warnings (thresholds from config)
+      // Overwork warnings (thresholds from config, 30min cooldown)
       if (isWorking) {
         const hours = this.workDurationMs / (1000 * 60 * 60);
+        const now = Date.now();
+        const COOLDOWN = 30 * 60 * 1000; // 30 minutes
         const criticalH = config.get('desktopMonitor.overworkCriticalHours', 4);
         const warningH = config.get('desktopMonitor.overworkWarningHours', 2);
-        if (hours >= criticalH) {
+        if (hours >= criticalH && now - this._lastOverworkEmit > COOLDOWN) {
+          this._lastOverworkEmit = now;
           this.emit('overwork', { hours: Math.floor(hours), level: 'critical' });
-        } else if (hours >= warningH) {
+        } else if (hours >= warningH && now - this._lastOverworkEmit > COOLDOWN) {
+          this._lastOverworkEmit = now;
           this.emit('overwork', { hours: Math.floor(hours), level: 'warning' });
         }
       }
 
-      // Late night check (toggle from config)
+      // Late night check (toggle from config, 30min cooldown)
       if (config.get('desktopMonitor.lateNightEnabled', true)) {
         const hour = new Date().getHours();
-        if (isWorking && hour >= 2 && hour < 5) {
+        const now = Date.now();
+        const COOLDOWN = 30 * 60 * 1000;
+        if (isWorking && hour >= 2 && hour < 5 && now - this._lastLateNightEmit > COOLDOWN) {
+          this._lastLateNightEmit = now;
           this.emit('late-night', { hour });
         }
       }
