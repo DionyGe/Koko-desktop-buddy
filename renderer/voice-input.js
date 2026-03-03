@@ -95,6 +95,9 @@ class VoiceInput {
     this._recording = false;
     this._mediaRecorder.stop();
 
+    // Dismiss the recording bubble so notifications can show
+    this._bubble.hide();
+
     // Stop all tracks
     if (this._stream) {
       this._stream.getTracks().forEach(t => t.stop());

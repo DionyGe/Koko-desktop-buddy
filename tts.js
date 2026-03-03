@@ -5,19 +5,17 @@ const { ipcMain } = require('electron');
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const { config } = require('./config-manager');
 
 const FISH_API_URL = 'https://api.fish.audio/v1/tts';
 const FISH_MODEL_ID = 'c3c5599aec5c45e1a4c826baae1e08f8'; // Anya Forger voice
 
 function loadApiKey() {
-  // 1. Environment variable
-  if (process.env.FISH_API_KEY) return process.env.FISH_API_KEY;
-  // 2. Config file (~/.aniya-config.json)
-  try {
-    const cfg = JSON.parse(fs.readFileSync(path.join(os.homedir(), '.aniya-config.json'), 'utf-8'));
-    if (cfg.fishApiKey) return cfg.fishApiKey;
-  } catch (_) {}
-  return '';
+  // 1. Config manager (schema-managed, supports hot-reload)
+  const cfgKey = config.get('tts.apiKey', '');
+  if (cfgKey) return cfgKey;
+  // 2. Environment variable fallback
+  return process.env.FISH_API_KEY || '';
 }
 
 let warned = false;

@@ -157,6 +157,11 @@ class HealthReminder {
       clearTimeout(this._pendingNotify);
       this._pendingNotify = null;
     }
+    // Remove config listener to prevent leak on stop/start cycles
+    if (this._configListener) {
+      config.removeListener('changed', this._configListener);
+      this._configListener = null;
+    }
   }
 
   updateWindow(win) {

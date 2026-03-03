@@ -20,7 +20,7 @@ function _recycleObj(obj) {
     obj.clear();
     _gfxPool.push(obj);
   } else {
-    obj.destroy();
+    obj.destroy({ children: true, texture: true, baseTexture: true });
   }
 }
 

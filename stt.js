@@ -2,22 +2,17 @@
 // Runs in Electron main process, receives audio buffer from renderer, returns transcription text
 
 const { ipcMain, systemPreferences } = require('electron');
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
+const { config } = require('./config-manager');
 
 const GROQ_API_URL = 'https://api.groq.com/openai/v1/audio/transcriptions';
 const GROQ_MODEL = 'whisper-large-v3-turbo';
 
 function loadApiKey() {
-  // 1. Environment variable
-  if (process.env.GROQ_API_KEY) return process.env.GROQ_API_KEY;
-  // 2. Config file (~/.aniya-config.json)
-  try {
-    const cfg = JSON.parse(fs.readFileSync(path.join(os.homedir(), '.aniya-config.json'), 'utf-8'));
-    if (cfg.groqApiKey) return cfg.groqApiKey;
-  } catch (_) {}
-  return null;
+  // 1. Config manager (schema-managed, supports hot-reload)
+  const cfgKey = config.get('stt.apiKey', '');
+  if (cfgKey) return cfgKey;
+  // 2. Environment variable fallback
+  return process.env.GROQ_API_KEY || null;
 }
 
 let currentAbort = null;
@@ -66,7 +61,7 @@ function init() {
       const form = new FormData();
       form.append('file', blob, 'audio.webm');
       form.append('model', GROQ_MODEL);
-      form.append('language', 'zh');
+      form.append('language', config.get('stt.language', 'zh'));
       form.append('response_format', 'json');
 
       const res = await fetch(GROQ_API_URL, {

@@ -1,11 +1,16 @@
 {
   "name": "aniya-companion",
-  "version": "1.0.0",
+  "version": "0.4.0",
   "description": "Aniya Desktop Companion - your desktop buddy from Spy x Family",
   "main": "main.js",
+  "private": true,
   "scripts": {
     "start": "electron ."
   },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": ["electron", "desktop-companion", "live2d", "spy-x-family"],
   "author": "Diony",
   "license": "MIT",
   "devDependencies": {

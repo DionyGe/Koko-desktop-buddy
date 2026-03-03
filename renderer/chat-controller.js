@@ -72,7 +72,14 @@ class ChatController {
           this._renderer.setExpression(replyExpr);
           this._mood.adjust(+0.5);
         } catch (err) {
-          typingEl.textContent = '...听不清楚';
+          const msg = err && err.message || '';
+          if (msg.includes('API') || msg.includes('key') || msg.includes('401') || msg.includes('403')) {
+            typingEl.textContent = 'API 连接出问题了...检查一下密钥？';
+          } else if (msg.includes('timeout') || msg.includes('network') || msg.includes('ECONNREFUSED')) {
+            typingEl.textContent = '网络好像断了...';
+          } else {
+            typingEl.textContent = '...出了点问题';
+          }
           this._streamingEl = null;
           this._renderer.setExpression('speechless');
         }

@@ -43,6 +43,13 @@ const SCHEMA = {
   'llm.provider': { type: 'select', default: 'deepseek', options: ['deepseek', 'claude', 'ollama'], label: 'LLM 提供商', group: 'llm' },
   'llm.apiKey':   { type: 'string', default: '',           label: 'API Key',      group: 'llm' },
   'llm.model':    { type: 'string', default: '',           label: '模型（留空用默认）', group: 'llm' },
+
+  // TTS (Fish Audio)
+  'tts.apiKey': { type: 'string', default: '', label: 'Fish Audio API Key', group: 'tts' },
+
+  // STT (Groq Whisper)
+  'stt.apiKey':   { type: 'string', default: '', label: 'Groq API Key', group: 'stt' },
+  'stt.language': { type: 'string', default: 'zh', label: '识别语言', group: 'stt' },
 };
 
 // Group labels for UI rendering
@@ -52,6 +59,8 @@ const GROUPS = {
   contextBrain:   { label: '上下文感知', icon: '⚡', order: 1 },
   desktopMonitor: { label: '桌面监控', icon: '🖥️', order: 2 },
   llm:            { label: 'LLM 设置', icon: '🤖', order: 3 },
+  tts:            { label: 'TTS 语音合成', icon: '🔊', order: 4 },
+  stt:            { label: 'STT 语音识别', icon: '🎙️', order: 5 },
 };
 
 class ConfigManager extends EventEmitter {
@@ -70,6 +79,11 @@ class ConfigManager extends EventEmitter {
 
   // Set a config value and persist to disk. Emits 'changed' with { key, value, oldValue }.
   set(key, value) {
+    // Reject keys not in schema to prevent config pollution
+    if (!(key in SCHEMA)) {
+      console.warn(`[Config] Rejecting unknown key: ${key}`);
+      return;
+    }
     // Type coercion based on schema
     if (key in SCHEMA) {
       const s = SCHEMA[key];
@@ -142,15 +156,39 @@ class ConfigManager extends EventEmitter {
     try {
       this._data = JSON.parse(fs.readFileSync(CONFIG_FILE, 'utf-8'));
       console.log(`[Config] Loaded ${Object.keys(this._data).length} keys from ${CONFIG_FILE}`);
+      this._migrateKeys();
     } catch (_) {
       this._data = {};
       console.log('[Config] No config file found, using defaults');
     }
   }
 
+  // Migrate legacy key names to schema-compatible keys
+  _migrateKeys() {
+    const migrations = {
+      fishApiKey: 'tts.apiKey',
+      groqApiKey: 'stt.apiKey',
+    };
+    let migrated = false;
+    for (const [oldKey, newKey] of Object.entries(migrations)) {
+      if (oldKey in this._data && !(newKey in this._data)) {
+        this._data[newKey] = this._data[oldKey];
+        delete this._data[oldKey];
+        migrated = true;
+        console.log(`[Config] Migrated ${oldKey} → ${newKey}`);
+      } else if (oldKey in this._data) {
+        delete this._data[oldKey];
+        migrated = true;
+      }
+    }
+    if (migrated) this._save();
+  }
+
   _save() {
     try {
-      fs.writeFileSync(CONFIG_FILE, JSON.stringify(this._data, null, 2));
+      const tmpFile = CONFIG_FILE + '.tmp';
+      fs.writeFileSync(tmpFile, JSON.stringify(this._data, null, 2));
+      fs.renameSync(tmpFile, CONFIG_FILE);
     } catch (err) {
       console.error('[Config] Failed to save:', err.message);
     }

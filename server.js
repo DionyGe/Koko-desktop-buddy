@@ -6,7 +6,7 @@ const PORT = 19198;
 const MAX_BODY_SIZE = 1048576; // 1MB
 
 // Sensitive config keys — values redacted in GET /config response
-const SENSITIVE_KEYS = new Set(['llm.apiKey']);
+const SENSITIVE_KEYS = new Set(['llm.apiKey', 'tts.apiKey', 'stt.apiKey']);
 
 // Helper: read POST body as JSON (with size limit)
 function readBody(req) {

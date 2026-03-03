@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { EventEmitter } = require('events');
 
-const DEFAULT_TASKS_PATH = path.join(__dirname, '..', 'daily tasks.md');
+const DEFAULT_TASKS_PATH = path.join(require('os').homedir(), 'daily tasks.md');
 
 class TaskManager extends EventEmitter {
   constructor(tasksPath = DEFAULT_TASKS_PATH) {
@@ -57,6 +57,10 @@ class TaskManager extends EventEmitter {
   // Start watching for file changes
   startWatching() {
     if (this._watching) return;
+    if (!fs.existsSync(this.tasksPath)) {
+      console.warn(`[TaskManager] Tasks file not found, skipping watch: ${this.tasksPath}`);
+      return;
+    }
     this._watching = true;
 
     this._debounceTimer = null;
