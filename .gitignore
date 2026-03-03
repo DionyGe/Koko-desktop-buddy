@@ -1,0 +1,45 @@
+# Dependencies
+node_modules/
+
+# Environment & secrets
+.env*
+!.env.example
+
+# Tauri (legacy, removed)
+src-tauri/
+
+# Live2D model (user-supplied, not distributed)
+assets/live2d/ANIYA-walk/
+
+# Electron build output
+dist/
+out/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Claude Code workspace
+.claude/
+
+# Temp audio files
+*.tmp.mp3
+
+# Log files
+*.log
+
+# Internal docs (not part of the app)
+PRD.md
+CHANGELOG.md
+plan.md
+OPENSOURCE-PLAN.md
+features.html
+
+# CLI helper script
+notify.sh

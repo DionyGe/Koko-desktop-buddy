@@ -1,0 +1,14 @@
+{
+  "name": "aniya-companion",
+  "version": "1.0.0",
+  "description": "Aniya Desktop Companion - your desktop buddy from Spy x Family",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "author": "Diony",
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^40.6.1"
+  }
+}

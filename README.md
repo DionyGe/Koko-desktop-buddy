@@ -1,0 +1,144 @@
+# Aniya Companion
+
+A Live2D desktop companion app featuring Anya Forger from Spy x Family. She sits on your desktop, chats with you, reacts to what you are doing, and keeps you on track.
+
+## Features
+
+- **Live2D Character** -- Animated Cubism 4 model rendered with PixiJS, with expression and motion support
+- **LLM Chat** -- Conversational AI via DeepSeek, Claude (Anthropic), or Ollama (local)
+- **Text-to-Speech** -- Anya-voiced responses powered by Fish Audio
+- **Speech-to-Text** -- Voice input via Groq Whisper
+- **Health Reminders** -- Periodic reminders to drink water, stretch, and rest your eyes
+- **Desktop Monitoring** -- Watches your active window and reacts to what you are doing (macOS `osascript`)
+- **Task Tracking** -- Daily task list with progress tracking and companion encouragement
+- **Context-Aware Reactions** -- Multi-layer context brain that reads your desktop state and generates relevant commentary
+
+## Prerequisites
+
+- **Node.js** v18 or later (the app uses global `fetch` and `FormData`)
+- **macOS** (desktop monitoring relies on `osascript`)
+- **npm** (ships with Node.js)
+
+## Quick Start
+
+```bash
+# Clone the repository
+git clone https://github.com/your-username/aniya-companion.git
+cd aniya-companion
+
+# Install dependencies
+npm install
+
+# Configure API keys
+cp .env.example .env
+# Edit .env and add your API keys (see Configuration below)
+
+# Start the app
+npm start
+```
+
+## Configuration
+
+### API Keys (`.env`)
+
+Copy `.env.example` to `.env` and fill in the keys you need:
+
+| Variable | Service | Required |
+|---|---|---|
+| `FISH_API_KEY` | Fish Audio TTS | Yes, for voice output |
+| `GROQ_API_KEY` | Groq Whisper STT | Yes, for voice input |
+| `DEEPSEEK_API_KEY` | DeepSeek LLM | If using DeepSeek provider |
+| `ANTHROPIC_API_KEY` | Claude (Anthropic) | If using Claude provider |
+
+### Runtime Config (`~/.aniya-config.json`)
+
+Runtime settings are stored in `~/.aniya-config.json`. You can edit this file directly or use the HTTP config API (see below). Settings include LLM provider selection, TTS voice reference ID, health reminder intervals, and more.
+
+### Character Prompt
+
+The companion personality is defined in `prompts/aniya.md`. Edit this file to change how the companion speaks and behaves. The name and personality are fully customizable.
+
+## Live2D Model Setup
+
+The Live2D model is **not included** in this repository due to licensing restrictions. You must supply your own Live2D Cubism 4 model.
+
+1. Obtain a Cubism 4 model (`.model3.json` format).
+2. Place the model files under `assets/live2d/`. The default expected path is:
+   ```
+   assets/live2d/ANIYA-walk/ANIYA-walk/ANIYA.model3.json
+   ```
+3. If your model uses a different path, update the model path in `renderer/live2d-renderer.js`.
+
+The Live2D Cubism Core SDK and PixiJS Live2D Display libraries are vendored in `vendor/` and `renderer/vendor/`.
+
+## Project Structure
+
+```
+aniya-companion/
+├── main.js                  # Electron main process
+├── preload.js               # Preload script (context bridge)
+├── server.js                # HTTP API server (port 19198)
+├── llm-bridge.js            # LLM provider abstraction
+├── tts.js                   # Fish Audio TTS
+├── stt.js                   # Groq Whisper STT
+├── config-manager.js        # Config read/write (~/.aniya-config.json)
+├── context-brain.js         # Context-aware reaction engine
+├── desktop-monitor.js       # Active window monitor (osascript)
+├── health-reminder.js       # Health reminder scheduler
+├── task-manager.js          # Daily task tracker
+├── memory-tracker.js        # Conversation memory
+├── daily-script.js          # Daily routine scripts
+├── tray-icon.js             # System tray icon
+├── prompts/
+│   └── aniya.md             # Character system prompt
+├── renderer/
+│   ├── index.html           # Main window HTML
+│   ├── app.js               # Renderer entry point
+│   ├── live2d-renderer.js   # Live2D model loading and rendering
+│   ├── chat-controller.js   # Chat UI logic
+│   ├── mood-system.js       # Expression and mood state
+│   ├── scene-engine.js      # Scene transitions
+│   ├── tts-manager.js       # TTS playback in renderer
+│   ├── voice-input.js       # Microphone capture
+│   └── style.css            # Styles
+├── assets/
+│   └── live2d/              # Live2D model files (user-supplied)
+├── vendor/                  # Vendored JS libraries
+└── .env.example             # Environment variable template
+```
+
+## HTTP API
+
+The app runs a local HTTP server on port **19198**. This allows external scripts and tools to interact with the companion.
+
+### `GET /health`
+
+Health check. Returns `200 OK` with status JSON.
+
+### `GET /config`
+
+Returns the current runtime configuration.
+
+### `POST /config`
+
+Updates runtime configuration. Send a JSON body with the fields to update.
+
+```bash
+curl -X POST http://localhost:19198/config \
+  -H "Content-Type: application/json" \
+  -d '{"llm.provider": "deepseek"}'
+```
+
+### `POST /notify`
+
+Send a notification to the companion. She will react and speak the message.
+
+```bash
+curl -X POST http://localhost:19198/notify \
+  -H "Content-Type: application/json" \
+  -d '{"event": "custom", "type": "reminder", "text": "Time for a meeting!"}'
+```
+
+## License
+
+MIT -- see [LICENSE](LICENSE) for details.
