@@ -7,6 +7,8 @@ class ChatController {
     this._tts = tts;
     this._mood = mood;
     this._scene = scene;
+    this._sending = false;
+    this._streamingEl = null;
   }
 
   toggle() {
@@ -35,40 +37,54 @@ class ChatController {
   async send(voiceText) {
     const input = document.getElementById('chat-input');
     const messages = document.getElementById('chat-messages');
+    const sendBtn = document.getElementById('chat-send');
     if (!input || !messages) return;
 
     const text = voiceText || input.value.trim();
     if (!text) return;
 
-    this._appendMessage(messages, 'user', text);
-    if (!voiceText) input.value = '';
+    // Prevent concurrent sends — avoids orphaned typing indicators
+    if (this._sending) return;
+    this._sending = true;
+    input.disabled = true;
+    if (sendBtn) sendBtn.disabled = true;
 
-    this._renderer.setExpression('surprise');
-    const typingEl = this._appendMessage(messages, 'anya', '');
-    typingEl.classList.add('chat-typing');
-    typingEl.textContent = '···';
-    this._streamingEl = typingEl;
+    try {
+      this._appendMessage(messages, 'user', text);
+      if (!voiceText) input.value = '';
 
-    if (window.aniya && window.aniya.chatWithAnya) {
-      try {
-        const reply = await window.aniya.chatWithAnya(text);
-        // Final reply — ensure full text is shown (streaming may have partial)
-        typingEl.textContent = reply;
-        this._streamingEl = null;
-        this._tts.speak(reply).then(dur => {
-          this._bubble.show(reply, Math.max(5000, dur * 1000));
-        });
-        const replyExpr = ChatController._guessReplyExpression(reply);
-        this._renderer.setExpression(replyExpr);
-        this._mood.adjust(+0.5);
-      } catch (err) {
-        typingEl.textContent = '...听不清楚';
-        this._streamingEl = null;
-        this._renderer.setExpression('speechless');
+      this._renderer.setExpression('surprise');
+      const typingEl = this._appendMessage(messages, 'anya', '');
+      typingEl.classList.add('chat-typing');
+      typingEl.textContent = '···';
+      this._streamingEl = typingEl;
+
+      if (window.aniya && window.aniya.chatWithAnya) {
+        try {
+          const reply = await window.aniya.chatWithAnya(text);
+          // Final reply — ensure full text is shown (streaming may have partial)
+          typingEl.textContent = reply;
+          this._streamingEl = null;
+          this._tts.speak(reply).then(dur => {
+            this._bubble.show(reply, Math.max(5000, dur * 1000));
+          });
+          const replyExpr = ChatController._guessReplyExpression(reply);
+          this._renderer.setExpression(replyExpr);
+          this._mood.adjust(+0.5);
+        } catch (err) {
+          typingEl.textContent = '...听不清楚';
+          this._streamingEl = null;
+          this._renderer.setExpression('speechless');
+        }
       }
-    }
 
-    messages.scrollTop = messages.scrollHeight;
+      messages.scrollTop = messages.scrollHeight;
+    } finally {
+      this._sending = false;
+      input.disabled = false;
+      if (sendBtn) sendBtn.disabled = false;
+      input.focus();
+    }
   }
 
   // Handle streaming chunks from LLM bridge
