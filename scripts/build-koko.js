@@ -103,11 +103,11 @@ const KOKO_PACKAGE = {
   devDependencies: {},  // electron bundled by electron-builder or installed by user
   repository: {
     type: 'git',
-    url: 'https://github.com/diony-dev/koko-desktop-buddy',
+    url: 'https://github.com/DionyGe/koko-desktop-buddy',
   },
-  homepage: 'https://github.com/diony-dev/koko-desktop-buddy#readme',
+  homepage: 'https://github.com/DionyGe/koko-desktop-buddy#readme',
   bugs: {
-    url: 'https://github.com/diony-dev/koko-desktop-buddy/issues',
+    url: 'https://github.com/DionyGe/koko-desktop-buddy/issues',
   },
 };
 
