@@ -10,7 +10,7 @@ class Bubble {
 
   show(text, duration = 4000, subtitle = null) {
     // Replace character name placeholder with configured name
-    const charName = window._characterName || '可可';
+    const charName = window._characterName || '阿尼亚';
     if (charName !== '阿尼亚' && charName !== '阿尼娅') {
       text = text.replace(/阿尼亚|阿尼娅/g, charName);
     }
@@ -58,7 +58,7 @@ class Bubble {
   // Show bubble with a clickable action button
   showWithAction(text, actionLabel, onAction, duration = 6000) {
     // Replace character name placeholder with configured name
-    const charName = window._characterName || '可可';
+    const charName = window._characterName || '阿尼亚';
     if (charName !== '阿尼亚' && charName !== '阿尼娅') {
       text = text.replace(/阿尼亚|阿尼娅/g, charName);
     }

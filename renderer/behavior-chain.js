@@ -299,7 +299,7 @@ class BehaviorChainEngine {
       this._running = false;
       this._currentChain = null;
       if (this._onSleep) {
-        this._onSleep(); // let startup-greeting handle sleep (expression + zzz particles)
+        this._onSleep(); // let startup-greeting handle sleep expression
       } else {
         this._renderer.setExpression('sleep');
       }

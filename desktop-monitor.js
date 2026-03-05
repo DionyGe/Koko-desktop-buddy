@@ -73,6 +73,9 @@ class DesktopMonitor extends EventEmitter {
   }
 
   async _poll() {
+    // Desktop monitoring requires macOS osascript — skip on other platforms
+    if (process.platform !== 'darwin') return;
+
     try {
       const [frontApp, musicState] = await Promise.all([
         this._getFrontmostApp(),

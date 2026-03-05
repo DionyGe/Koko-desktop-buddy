@@ -172,27 +172,6 @@ const EFFECT_DEFS = {
     });
   },
 
-  // Zzz — sleep state (ambient)
-  zzz(w, h) {
-    const x = w * 0.62, y = h * 0.2;
-    return Array.from({ length: 3 }, (_, i) => {
-      const t = new PIXI.Text('Z', {
-        fontSize: 10 + i * 4,
-        fontFamily: 'serif',
-        fill: 0x87CEEB,
-        fontWeight: 'bold',
-      });
-      t.x = x + i * 8;
-      t.y = y + (Math.random() - 0.5) * 10;
-      t.alpha = 0.8;
-      return {
-        type: 'zzz', obj: t,
-        vx: 0.12 + i * 0.04, vy: -0.25 - i * 0.08,
-        maxLife: 100 + i * 20, fadeAt: 0.4,
-      };
-    });
-  },
-
   // Musical notes — music scene (ambient)
   notes(w, h) {
     const symbols = ['♪', '♫', '♩'];

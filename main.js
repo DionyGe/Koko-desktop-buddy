@@ -52,6 +52,7 @@ let healthReminder = null;
 let notifyServer = null;
 let claudeMonitor = null;
 let dashboardWindow = null;
+let onboardingWindow = null;
 let affinity = null;
 let episodicMemory = null;
 let lastForwardedScene = null;
@@ -100,6 +101,45 @@ function createDashboardWindow() {
 
   dashboardWindow.on('closed', () => {
     dashboardWindow = null;
+  });
+}
+
+function needsOnboarding() {
+  if (config.get('onboarding.completed', false)) return false;
+  // Also skip if user already has an LLM key configured (e.g. via .env or manual config edit)
+  const provider = config.get('llm.provider', 'deepseek');
+  if (provider === 'ollama') return false;
+  const cfgKey = config.get('llm.apiKey', '');
+  if (cfgKey) return false;
+  // Check env vars
+  if (process.env.DEEPSEEK_API_KEY || process.env.ANTHROPIC_API_KEY) return false;
+  return true;
+}
+
+function createOnboardingWindow() {
+  if (onboardingWindow && !onboardingWindow.isDestroyed()) {
+    onboardingWindow.focus();
+    return;
+  }
+
+  onboardingWindow = new BrowserWindow({
+    width: 380,
+    height: 480,
+    center: true,
+    frame: false,
+    resizable: false,
+    backgroundColor: '#fff0f5',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload-onboarding.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+
+  onboardingWindow.loadFile(path.join(__dirname, 'onboarding.html'));
+
+  onboardingWindow.on('closed', () => {
+    onboardingWindow = null;
   });
 }
 
@@ -199,7 +239,7 @@ function buildTrayMenu() {
     },
     { type: 'separator' },
     {
-      label: `${config.get('character.name', '可可')} 档案`,
+      label: `${config.get('character.name', '阿尼亚')} 档案`,
       click: () => {
         createDashboardWindow();
       },
@@ -229,6 +269,14 @@ function buildTrayMenu() {
     },
     { type: 'separator' },
     {
+      label: '重启',
+      click: () => {
+        app.relaunch();
+        app.quit();
+      },
+    },
+    { type: 'separator' },
+    {
       label: 'Quit',
       click: () => {
         app.quit();
@@ -240,7 +288,7 @@ function buildTrayMenu() {
 function createTray() {
   const icon = createTrayIcon();
   tray = new Tray(icon);
-  const charName = config.get('character.name', '可可');
+  const charName = config.get('character.name', '阿尼亚');
   tray.setToolTip(`${charName} Companion`);
   tray.setContextMenu(buildTrayMenu());
 
@@ -296,20 +344,20 @@ function setupIPC() {
 
   // Character config — returns all character.* values + personality profile for renderer
   ipcMain.handle('get-character-config', () => {
-    const id = config.get('character.id', 'koko');
+    const id = config.get('character.id', 'anya');
     let profile;
     try {
       profile = require(`./characters/${id}.js`);
     } catch (_) {
-      profile = require('./characters/koko.js');
+      profile = require('./characters/anya.js');
     }
     return {
       id,
-      name: config.get('character.name', '可可'),
-      modelPath: config.get('character.modelPath', 'assets/live2d/hiyori_free_t08.model3.json'),
+      name: config.get('character.name', '阿尼亚'),
+      modelPath: config.get('character.modelPath', 'assets/live2d/ANIYA-walk/ANIYA-walk/ANIYA.model3.json'),
       fishVoiceId: config.get('character.fishVoiceId', ''),
       systemVoice: config.get('character.systemVoice', ''),
-      promptFile: config.get('character.promptFile', 'prompts/koko.md'),
+      promptFile: config.get('character.promptFile', 'prompts/aniya.md'),
       hideZzzPart: config.get('character.hideZzzPart', false),
       profile,
     };
@@ -317,7 +365,7 @@ function setupIPC() {
 
   // Chat with character via LLM Bridge (streaming with conversation history)
   ipcMain.handle('chat', async (event, message) => {
-    if (!llm) return `${config.get('character.name', '可可')}在想呢...`;
+    if (!llm) return `${config.get('character.name', '阿尼亚')}在想呢...`;
     try {
       const reply = await llm.chatStream(
         message,
@@ -472,9 +520,31 @@ function setupIPC() {
       'humming': '哼歌', 'curious': '东张西望', 'sleepy-drool': '困困流口水',
       'active-affection': '撒娇', 'missing-you': '想你', 'secret-sharing': '说秘密',
     };
-    const cn = config.get('character.name', '可可');
+    const cn = config.get('character.name', '阿尼亚');
     episodicMemory.record('behavior_chain', `${cn}${CHAIN_NAMES[chainId] || chainId}了`,
       { chainId, wasInterrupted }, 1, ['behavior']);
+  });
+
+  // Onboarding IPC
+  ipcMain.on('onboarding-complete', () => {
+    config.set('onboarding.completed', true);
+    if (onboardingWindow && !onboardingWindow.isDestroyed()) {
+      onboardingWindow.close();
+    }
+    sendToRenderer('onboarding-complete');
+  });
+
+  ipcMain.on('onboarding-skip', () => {
+    config.set('onboarding.completed', true);
+    if (onboardingWindow && !onboardingWindow.isDestroyed()) {
+      onboardingWindow.close();
+    }
+  });
+
+  ipcMain.on('open-external', (event, url) => {
+    if (url && typeof url === 'string' && url.startsWith('https://')) {
+      shell.openExternal(url);
+    }
   });
 }
 
@@ -508,6 +578,12 @@ app.whenReady().then(() => {
   stt.init();
   notifyServer = startServer(mainWindow);
 
+  // First-launch onboarding
+  if (needsOnboarding()) {
+    createOnboardingWindow();
+    console.log('[App] First launch detected — showing onboarding');
+  }
+
   // Claude Code work state monitor
   claudeMonitor = new ClaudeMonitor();
   notifyServer.setClaudeMonitor(claudeMonitor);
@@ -518,7 +594,7 @@ app.whenReady().then(() => {
 
     // Transient events → also send as notifications for expression/particles
     if (status === 'complete') {
-      const cn = config.get('character.name', '可可');
+      const cn = config.get('character.name', '阿尼亚');
       const texts = [
         `太好了，${cn}觉得搞定了！`,
         `任务完成了！${cn}好开心呀！`,
@@ -531,7 +607,7 @@ app.whenReady().then(() => {
         text: texts[Math.floor(Math.random() * texts.length)],
       });
     } else if (status === 'error') {
-      const cn = config.get('character.name', '可可');
+      const cn = config.get('character.name', '阿尼亚');
       const texts = [
         '呜呜，好像出了点问题呢',
         '没关系没关系，可以修好的！',

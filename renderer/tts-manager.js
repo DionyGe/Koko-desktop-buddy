@@ -27,7 +27,7 @@ class TTSManager {
   async speak(text) {
     if (!window.aniya || !window.aniya.speak) return 0;
     // Replace character name for TTS pronunciation
-    const charName = window._characterName || '可可';
+    const charName = window._characterName || '阿尼亚';
     if (charName !== '阿尼亚' && charName !== '阿尼娅') {
       text = text.replace(/阿尼亚|阿尼娅/g, charName);
     }

@@ -57,16 +57,19 @@ const SCHEMA = {
   'memory.greetingMemoryChance': { type: 'number',  default: 0.2,   min: 0, max: 1, label: '启动记忆招呼概率', group: 'memory' },
 
   // Character
-  'character.id':          { type: 'string',  default: 'koko',  label: '角色 ID',          group: 'character', restart: true },
-  'character.name':        { type: 'string',  default: '可可',  label: '角色名称',         group: 'character', restart: true },
-  'character.modelPath':   { type: 'string',  default: 'assets/live2d/hiyori_free_t08.model3.json', label: '模型路径', group: 'character', restart: true },
+  'character.id':          { type: 'string',  default: 'anya',  label: '角色 ID',          group: 'character', restart: true },
+  'character.name':        { type: 'string',  default: '阿尼亚', label: '角色名称',         group: 'character', restart: true },
+  'character.modelPath':   { type: 'string',  default: 'assets/live2d/ANIYA-walk/ANIYA-walk/ANIYA.model3.json', label: '模型路径', group: 'character', restart: true },
   'character.fishVoiceId': { type: 'string',  default: '',      label: 'Fish Audio Voice ID', group: 'character' },
   'character.systemVoice': { type: 'string',  default: '',         label: '系统语音名称',   group: 'character' },
-  'character.promptFile':  { type: 'string',  default: 'prompts/koko.md', label: '角色 Prompt 路径', group: 'character', restart: true },
-  'character.hideZzzPart': { type: 'boolean', default: false,   label: '隐藏 zzz 部件',    group: 'character', restart: true },
+  'character.promptFile':  { type: 'string',  default: 'prompts/aniya.md', label: '角色 Prompt 路径', group: 'character', restart: true },
+  'character.hideZzzPart': { type: 'boolean', default: true,    label: '隐藏 zzz 部件',    group: 'character', restart: true },
 
   // Features
   'features.mute': { type: 'boolean', default: false, label: '静音模式', group: 'features' },
+
+  // Onboarding
+  'onboarding.completed': { type: 'boolean', default: false, label: '已完成引导', group: 'features' },
 };
 
 // Group labels for UI rendering

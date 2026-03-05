@@ -5,8 +5,7 @@
   "main": "main.js",
   "private": true,
   "scripts": {
-    "start": "electron .",
-    "build:koko": "node scripts/build-koko.js"
+    "start": "electron ."
   },
   "engines": {
     "node": ">=18.0.0"

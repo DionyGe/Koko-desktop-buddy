@@ -33,7 +33,6 @@ class NotificationHandler {
     // Wake from sleep
     if (this._renderer.isAsleep) {
       this._renderer.wake();
-      this._particles.stopAmbient('zzz');
     }
 
     // Exit costume state so new expression can apply

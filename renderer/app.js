@@ -50,8 +50,8 @@
   // Initialize Live2D model with character config
   if (window.aniya && window.aniya.getCharacterConfig) {
     window.aniya.getCharacterConfig().then(charCfg => {
-      window._characterName = charCfg.name || '可可';
-      window._characterId = charCfg.id || 'koko';
+      window._characterName = charCfg.name || '阿尼亚';
+      window._characterId = charCfg.id || 'anya';
       window._charProfile = charCfg.profile || {};
       // Update UI text with character name
       document.title = `${window._characterName} Companion`;
@@ -118,6 +118,23 @@
     window.aniya.onClaudeStatus((data) => {
       mood.setClaudeStatus(data.status);
       scene.setClaudeStatus(data.status);
+    });
+  }
+
+  // Onboarding complete → play special welcome greeting
+  if (window.aniya && window.aniya.onOnboardingComplete) {
+    window.aniya.onOnboardingComplete(() => {
+      const name = window._characterName || '阿尼亚';
+      const welcomeTexts = [
+        `太好了！现在${name}可以陪你聊天啦！`,
+        `设置完成！${name}好开心，快来跟我说话吧！`,
+        `准备好了！右键点击${name}就可以聊天哦~`,
+      ];
+      const text = welcomeTexts[Math.floor(Math.random() * welcomeTexts.length)];
+      renderer.setExpression('waku');
+      bubble.show(text, 6000);
+      tts.speak(text);
+      if (mood) mood.adjust(+2);
     });
   }
 
@@ -227,7 +244,6 @@
     chainEngine.onSleep(() => {
       // Dozing chain ended in sleep → trigger sleep system
       renderer.transitionExpression('sleep');
-      particles.startAmbient('zzz', 2500);
       console.log('[App] Behavior chain → character fell asleep');
     });
 

@@ -10,7 +10,7 @@ const http = require('http');
 const { config } = require('./config-manager');
 
 function getPromptPath() {
-  const promptFile = config.get('character.promptFile', 'prompts/koko.md');
+  const promptFile = config.get('character.promptFile', 'prompts/aniya.md');
   return path.join(__dirname, promptFile);
 }
 
@@ -262,7 +262,7 @@ class LLMBridge {
       lines.push(`- 正在播放：${typeof t === 'string' ? t : `${t.artist} - ${t.name}`}`);
     }
 
-    const charName = config.get('character.name', '可可');
+    const charName = config.get('character.name', '阿尼亚');
     const prompt = `${lines.join('\n')}\n\n看到 ${userName} 的画面，用1句话自然地反应。短一点，${charName}的语气。`;
     return this.ask(prompt, { timeout: 15000 });
   }

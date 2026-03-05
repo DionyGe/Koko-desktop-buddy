@@ -49,7 +49,7 @@ class StartupGreeting {
 
   async _playPoolGreeting() {
     // Fetch character name for greeting templates
-    let charName = '可可';
+    let charName = '阿尼亚';
     try {
       if (window.aniya && window.aniya.getCharacterConfig) {
         const cfg = await window.aniya.getCharacterConfig();
@@ -81,9 +81,6 @@ class StartupGreeting {
       const scene = this._getScene ? this._getScene() : 'idle';
       if (scene === 'idle') {
         this._renderer.transitionExpression('sleep');
-        if (this._particles) {
-          this._particles.startAmbient('zzz', 2500);
-        }
         console.log('[App] Character fell asleep (idle timeout)');
       }
     }, this._sleepMs);

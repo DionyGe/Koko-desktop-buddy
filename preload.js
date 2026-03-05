@@ -7,6 +7,7 @@ let _prevChatStreamCallback = null;
 let _prevClaudeStatusCallback = null;
 let _prevMousePositionCallback = null;
 let _prevAffinityEventCallback = null;
+let _prevOnboardingCompleteCallback = null;
 
 contextBridge.exposeInMainWorld('aniya', {
   // Receive notifications from main process (HTTP server / daily script)
@@ -117,5 +118,12 @@ contextBridge.exposeInMainWorld('aniya', {
     if (_prevAffinityEventCallback) ipcRenderer.removeListener('affinity-event', _prevAffinityEventCallback);
     _prevAffinityEventCallback = (event, data) => callback(data);
     ipcRenderer.on('affinity-event', _prevAffinityEventCallback);
+  },
+
+  // Onboarding complete event
+  onOnboardingComplete: (callback) => {
+    if (_prevOnboardingCompleteCallback) ipcRenderer.removeListener('onboarding-complete', _prevOnboardingCompleteCallback);
+    _prevOnboardingCompleteCallback = () => callback();
+    ipcRenderer.on('onboarding-complete', _prevOnboardingCompleteCallback);
   },
 });

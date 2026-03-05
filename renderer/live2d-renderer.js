@@ -35,58 +35,66 @@ class Live2DRenderer {
     this.app.view.style.width = '100%';
     this.app.view.style.height = '100%';
 
-    try {
-      const model = await PIXI.live2d.Live2DModel.from(
-        modelPath || 'assets/live2d/ANIYA-walk/ANIYA-walk/ANIYA.model3.json'
-      );
+    const FALLBACK_MODEL = 'assets/live2d/hiyori_free_t08.model3.json';
+    const primaryPath = modelPath || FALLBACK_MODEL;
+    const attempts = [primaryPath];
+    if (primaryPath !== FALLBACK_MODEL) attempts.push(FALLBACK_MODEL);
 
-      this.model = model;
-      this._fitModel(container);
-      this.app.stage.addChild(model);
+    let loaded = false;
+    for (const attemptPath of attempts) {
+      try {
+        const model = await PIXI.live2d.Live2DModel.from(attemptPath);
 
-      // Hide the built-in zzz part so it never renders (model-specific)
-      if (hideZzzPart) {
-        const coreModel = model.internalModel.coreModel;
-        const zzzPartIndex = coreModel._partIds.indexOf('zzz');
-        if (zzzPartIndex >= 0) {
-          coreModel.setPartOpacityByIndex(zzzPartIndex, 0);
-          // Override on every tick to prevent expressions from re-enabling it
-          model.internalModel.motionManager.on('afterUpdate', () => {
+        this.model = model;
+        this._fitModel(container);
+        this.app.stage.addChild(model);
+
+        // Hide the built-in zzz part so it never renders (model-specific)
+        if (hideZzzPart) {
+          const coreModel = model.internalModel.coreModel;
+          const zzzPartIndex = coreModel._partIds.indexOf('zzz');
+          if (zzzPartIndex >= 0) {
             coreModel.setPartOpacityByIndex(zzzPartIndex, 0);
-          });
-          console.log('[Live2D] zzz part hidden permanently');
+            model.internalModel.motionManager.on('afterUpdate', () => {
+              coreModel.setPartOpacityByIndex(zzzPartIndex, 0);
+            });
+            console.log('[Live2D] zzz part hidden permanently');
+          }
         }
+
+        // Throttle to 24fps — a desktop pet doesn't need 60fps
+        this.app.ticker.maxFPS = 24;
+
+        // Build expression name → index map for O(1) lookup
+        const exprMgr = model.internalModel.motionManager.expressionManager;
+        this._expressionMap = new Map();
+        if (exprMgr && exprMgr.definitions) {
+          exprMgr.definitions.forEach((d, idx) => {
+            this._expressionMap.set(d.Name, idx);
+          });
+        }
+
+        loaded = true;
+        if (attemptPath !== primaryPath) {
+          console.warn(`[Live2D] Primary model not found, using fallback: ${attemptPath}`);
+        }
+        console.log(`[Live2D] Model loaded — ${this._expressionMap.size} expressions, physics active.`);
+        break;
+      } catch (err) {
+        console.error(`[Live2D] Failed to load ${attemptPath}:`, err);
       }
+    }
 
-      // Throttle to 24fps — a desktop pet doesn't need 60fps
-      this.app.ticker.maxFPS = 24;
-
-      // Build expression name → index map for O(1) lookup
-      const exprMgr = model.internalModel.motionManager.expressionManager;
-      this._expressionMap = new Map();
-      if (exprMgr && exprMgr.definitions) {
-        exprMgr.definitions.forEach((d, idx) => {
-          this._expressionMap.set(d.Name, idx);
-        });
-      }
-
-      this.ready = true;
-      this._onReadyCallbacks.forEach(cb => cb());
-      this._onReadyCallbacks = [];
-
-      console.log(`[Live2D] Model loaded — ${this._expressionMap.size} expressions, physics active.`);
-    } catch (err) {
-      console.error('[Live2D] Failed to load model:', err);
-      // Show error text so the window isn't empty
+    if (!loaded) {
       const fallback = document.createElement('div');
       fallback.textContent = 'Live2D model failed to load';
       fallback.style.cssText = 'position:absolute;bottom:40%;left:50%;transform:translateX(-50%);color:#fff;font-size:14px;text-align:center;opacity:0.6;';
       container.appendChild(fallback);
-      // Still mark as ready so the app continues running
-      this.ready = true;
-      this._onReadyCallbacks.forEach(cb => cb());
-      this._onReadyCallbacks = [];
     }
+
+    this.ready = true;
+    this._onReadyCallbacks.forEach(cb => cb());
+    this._onReadyCallbacks = [];
 
     window.addEventListener('resize', () => {
       if (!this.app || !this.model) return;

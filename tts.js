@@ -62,16 +62,16 @@ function killSystemTTS() {
 }
 
 // System TTS fallback — uses macOS `say` command
+// Only activates if character.systemVoice is explicitly configured
 function systemTTSSpeak(text) {
-  if (process.platform !== 'darwin') {
-    // Future: Windows SAPI support
-    return null;
-  }
+  if (process.platform !== 'darwin') return null;
+
+  const voice = config.get('character.systemVoice', '');
+  if (!voice) return null;  // No system voice configured → silent
 
   killSystemTTS();
 
-  const voice = config.get('character.systemVoice', '');
-  const args = voice ? ['-v', voice, text] : [text];
+  const args = ['-v', voice, text];
   const child = execFile('say', args, { timeout: 15000 }, (err) => {
     if (err && !err.killed) {
       console.warn('[TTS] System say error:', err.message);

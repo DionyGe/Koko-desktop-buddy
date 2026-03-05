@@ -46,7 +46,6 @@ class InteractionHandler {
     if (this._renderer.isAsleep) {
       this._renderer.wake();
       this._renderer.setExpression('surprise');
-      this._particles.stopAmbient('zzz');
       this._renderer.squish('soft');
       this._tts.speakWithCooldown('哈啊...阿尼亚醒了...');
       clearTimeout(this._clickReturnTimer);

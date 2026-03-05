@@ -15,27 +15,28 @@ A Live2D desktop companion app featuring Anya Forger from Spy x Family. She sits
 
 ## Prerequisites
 
-- **Node.js** v18 or later (the app uses global `fetch` and `FormData`)
-- **macOS** (desktop monitoring relies on `osascript`)
-- **npm** (ships with Node.js)
+- **Node.js** v18+ (run `node --version` to check; npm ships with it)
+- **macOS** recommended (desktop monitoring uses `osascript`; the app runs on other platforms with reduced features)
 
 ## Quick Start
 
 ```bash
 # Clone the repository
-git clone https://github.com/DionyGe/aniya-companion.git
-cd aniya-companion
+git clone https://github.com/DionyGe/Koko-desktop-buddy.git
+cd Koko-desktop-buddy
 
-# Install dependencies
+# Install dependencies (downloads Electron, ~200MB on first install)
 npm install
 
 # Configure API keys
 cp .env.example .env
-# Edit .env and add your API keys (see Configuration below)
+# Edit .env — at minimum, add a DeepSeek key to enable chat
 
 # Start the app
 npm start
 ```
+
+> **Minimum setup**: Only a DeepSeek API key is needed to start chatting. TTS (Fish Audio) and STT (Groq) are optional — without them, the companion communicates via text only.
 
 ## Configuration
 
@@ -45,10 +46,12 @@ Copy `.env.example` to `.env` and fill in the keys you need:
 
 | Variable | Service | Required |
 |---|---|---|
-| `FISH_API_KEY` | Fish Audio TTS | Yes, for voice output |
-| `GROQ_API_KEY` | Groq Whisper STT | Yes, for voice input |
-| `DEEPSEEK_API_KEY` | DeepSeek LLM | If using DeepSeek provider |
+| `DEEPSEEK_API_KEY` | DeepSeek LLM | **Yes** (default provider) |
 | `ANTHROPIC_API_KEY` | Claude (Anthropic) | If using Claude provider |
+| `FISH_API_KEY` | Fish Audio TTS | Optional — enables voice output |
+| `GROQ_API_KEY` | Groq Whisper STT | Optional — enables voice input |
+
+> **Ollama (local LLM)**: No API key needed. Install [Ollama](https://ollama.ai), run `ollama serve`, pull a model (e.g. `ollama pull qwen2.5`), then set `llm.provider` to `ollama` in the dashboard.
 
 ### Runtime Config (`~/.aniya-config.json`)
 
@@ -60,7 +63,9 @@ The companion personality is defined in `prompts/aniya.md`. Edit this file to ch
 
 ## Live2D Model
 
-A free Live2D model ([Hiyori](https://www.live2d.com/en/learn/sample/)) is included for out-of-the-box use. To use your own Cubism 4 model:
+A free Live2D model ([Hiyori](https://www.live2d.com/en/learn/sample/)) is bundled as fallback. If the configured model is not found, Hiyori loads automatically.
+
+To use your own Cubism 4 model:
 
 1. Place the model files under `assets/live2d/`.
 2. Update `character.modelPath` in `~/.aniya-config.json` to point to your `.model3.json`.
