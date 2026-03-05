@@ -88,7 +88,25 @@ class MemoryTracker extends EventEmitter {
     this._dirty = true;
   }
 
+  saveMood(moodData) {
+    this._data.lastMood = moodData;
+    this._dirty = true;
+  }
+
+  saveSoulState(data) {
+    this._data.soulState = data;
+    this._dirty = true;
+  }
+
   // ─── Querying ───
+
+  getLastMood() {
+    return this._data.lastMood || null;
+  }
+
+  getSoulState() {
+    return this._data.soulState || null;
+  }
 
   // Returns average wake time as "HH:MM" string from last N days.
   // Returns null if no data.
@@ -220,6 +238,94 @@ class MemoryTracker extends EventEmitter {
     return parts.length > 0 ? parts.join(' | ') : '暂无行为数据';
   }
 
+  // Returns a daily summary object for the given date (defaults to yesterday).
+  generateDailySummary(date) {
+    if (!date) {
+      const d = new Date();
+      d.setDate(d.getDate() - 1);
+      date = d.toISOString().slice(0, 10);
+    }
+
+    const appUsage = this._data.appUsage[date] || {};
+    const activeHours = this._data.activeHours[date] || {};
+    const healthLog = (this._data.healthLog || []).filter(h => h.date === date);
+
+    // Top 3 apps by usage time
+    const topApps = Object.entries(appUsage)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([app, mins]) => ({ app, hours: (mins / 60).toFixed(1) }));
+
+    // Total work hours
+    const totalHours = (Object.values(appUsage).reduce((s, v) => s + v, 0) / 60).toFixed(1);
+
+    // Latest active hour
+    const latestHour = Object.keys(activeHours)
+      .map(Number)
+      .sort((a, b) => b - a)[0] || null;
+
+    // Health completion
+    const healthFired = new Set(healthLog.map(h => h.id)).size;
+    const healthTotal = 9;
+
+    return {
+      date,
+      topApps,
+      totalHours,
+      latestHour,
+      healthRate: healthTotal > 0 ? Math.round(healthFired / healthTotal * 100) : 0,
+      hasData: Object.keys(appUsage).length > 0,
+    };
+  }
+
+  // Formats a daily summary into a Chinese diary string in Aniya's voice.
+  // Returns null if no data is available.
+  formatDiarySummary(summary) {
+    if (!summary || !summary.hasData) return null;
+
+    const userName = '主人';
+    const app1 = summary.topApps[0] ? MemoryTracker._sanitize(summary.topApps[0].app) : '未知应用';
+    const hours1 = summary.topApps[0] ? summary.topApps[0].hours : '0';
+    const app2 = summary.topApps[1] ? MemoryTracker._sanitize(summary.topApps[1].app) : null;
+    const hours2 = summary.topApps[1] ? summary.topApps[1].hours : null;
+    const totalHours = summary.totalHours;
+    const healthRate = summary.healthRate;
+
+    // Late hour comment
+    let latestHourComment = '';
+    if (summary.latestHour !== null) {
+      if (summary.latestHour >= 23 || (summary.latestHour >= 0 && summary.latestHour < 5)) {
+        latestHourComment = '...不过好晚才休息，阿尼亚有点担心呢';
+      }
+    }
+
+    // Health comment
+    let healthComment = '';
+    if (healthRate < 50) {
+      healthComment = '，阿尼亚觉得要多注意身体哦！';
+    } else if (healthRate > 80) {
+      healthComment = '，做得好棒！阿尼亚很开心～';
+    } else {
+      healthComment = '';
+    }
+
+    // Pick a random template (3 variants)
+    const variant = Math.floor(Math.random() * 3);
+    let text;
+
+    if (variant === 0) {
+      const app2Part = app2 ? `，${app2}用了${hours2}小时呢` : '呢';
+      text = `昨天${userName}在${app1}待了${hours1}小时${app2Part}！总共忙了${totalHours}小时${latestHourComment}。健康提醒完成了${healthRate}%${healthComment}！`;
+    } else if (variant === 1) {
+      const extraApps = app2 ? `和${app2}（${hours2}小时）` : '';
+      text = `阿尼亚看到了哦～昨天${userName}主要在用${app1}（${hours1}小时）${extraApps}，一共工作了${totalHours}小时呢${latestHourComment}。健康方面嘛...${healthRate}%${healthComment}！`;
+    } else {
+      text = `嗯...昨天的报告！${userName}用${app1}最多（${hours1}小时），总共${totalHours}小时${latestHourComment}。健康任务完成${healthRate}%${healthComment}～`;
+    }
+
+    return MemoryTracker._sanitize(text);
+  }
+
   // ─── Lifecycle ───
 
   // Save to disk every intervalMs if dirty
@@ -240,6 +346,14 @@ class MemoryTracker extends EventEmitter {
 
   // ─── Internal ───
 
+  // Strip URLs, file paths, and email addresses from text for privacy.
+  static _sanitize(text) {
+    return text
+      .replace(/https?:\/\/[^\s]+/g, '[链接]')
+      .replace(/\/[\w./-]{3,}/g, '[路径]')
+      .replace(/[\w.-]+@[\w.-]+\.\w+/g, '[邮箱]');
+  }
+
   _load() {
     try {
       const raw = fs.readFileSync(MEMORY_FILE, 'utf-8');
@@ -252,6 +366,7 @@ class MemoryTracker extends EventEmitter {
         configChanges: Array.isArray(parsed.configChanges) ? parsed.configChanges : [],
         appUsage: (parsed.appUsage && typeof parsed.appUsage === 'object') ? parsed.appUsage : {},
         activeHours: (parsed.activeHours && typeof parsed.activeHours === 'object') ? parsed.activeHours : {},
+        lastMood: parsed.lastMood || null,
       };
 
       console.log(`[Memory] Loaded ${this._data.wakeHistory.length} days of wake history, ${this._data.healthLog.length} health logs`);

@@ -4,6 +4,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' file:; connect-src 'self' https://api.fish.audio https://api.groq.com https://*.deepseek.com https://api.anthropic.com http://localhost:*">
   <title>Aniya Companion</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -19,12 +20,14 @@
   <div id="chat-panel">
     <div class="chat-header">
       <span class="chat-title">Anya</span>
+      <button id="chat-clear" title="清除对话">🗑</button>
       <button id="chat-close">&times;</button>
     </div>
     <div id="chat-messages"></div>
     <div class="chat-input-row">
       <input type="text" id="chat-input" placeholder="跟 Anya 说点什么..." autocomplete="off" />
       <button id="chat-mic" title="语音输入">🎤</button>
+      <button id="chat-cancel" class="chat-btn-round hidden" title="取消">✕</button>
       <button id="chat-send">➤</button>
     </div>
   </div>
@@ -36,14 +39,22 @@
 
   <!-- Core modules (no cross-dependencies) -->
   <script src="live2d-renderer.js"></script>
+  <script src="param-animator.js"></script>
   <script src="bubble.js"></script>
   <script src="particles.js"></script>
   <script src="tts-manager.js"></script>
   <script src="mood-system.js"></script>
 
+  <!-- Soul engine (depends on core, drives subsystems) -->
+  <script src="soul-engine.js"></script>
+
   <!-- Subsystems (depend on core) -->
   <script src="scene-engine.js"></script>
   <script src="notification-handler.js"></script>
+  <script src="discovery-system.js"></script>
+  <script src="hint-system.js"></script>
+  <script src="behavior-chain.js"></script>
+  <script src="autonomous-gaze.js"></script>
   <script src="interaction-handler.js"></script>
   <script src="voice-input.js"></script>
   <script src="chat-controller.js"></script>

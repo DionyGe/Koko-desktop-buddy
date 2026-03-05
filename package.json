@@ -5,15 +5,22 @@
   "main": "main.js",
   "private": true,
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "build:koko": "node scripts/build-koko.js"
   },
   "engines": {
     "node": ">=18.0.0"
   },
-  "keywords": ["electron", "desktop-companion", "live2d", "spy-x-family"],
+  "keywords": [
+    "electron",
+    "desktop-companion",
+    "live2d",
+    "spy-x-family"
+  ],
   "author": "Diony",
   "license": "MIT",
   "devDependencies": {
-    "electron": "^40.6.1"
+    "electron": "^40.6.1",
+    "electron-builder": "^26.8.1"
   }
 }

@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self';">
+  <title>Aniya</title>
+  <link rel="stylesheet" href="dashboard.css">
+</head>
+<body>
+  <div id="titlebar">
+    <span class="titlebar-text">Aniya</span>
+    <button id="close-btn">&times;</button>
+  </div>
+
+  <div id="tabs">
+    <button class="tab active" data-tab="profile">档案</button>
+    <button class="tab" data-tab="settings">设置</button>
+  </div>
+
+  <div id="tab-content">
+    <!-- Profile Tab -->
+    <div id="profile-tab" class="tab-pane active">
+      <div id="affinity-section">
+        <div id="hearts-display"></div>
+        <div id="level-info">
+          <span id="level-number">Lv.1</span>
+          <span id="level-title">陌生人</span>
+        </div>
+        <div id="xp-bar-container">
+          <div id="xp-bar"></div>
+          <span id="xp-text">0 / 80</span>
+        </div>
+        <div id="streak-info"></div>
+      </div>
+
+      <div id="status-cards">
+        <div class="card" id="mood-card">
+          <div class="card-label">心情</div>
+          <div class="card-value" id="mood-value">--</div>
+        </div>
+        <div class="card" id="scene-card">
+          <div class="card-label">场景</div>
+          <div class="card-value" id="scene-value">--</div>
+        </div>
+        <div class="card" id="task-card">
+          <div class="card-label">任务</div>
+          <div class="card-value" id="task-value">--</div>
+        </div>
+      </div>
+
+      <div id="today-stats">
+        <div class="stats-title">今日统计</div>
+        <div class="stats-grid">
+          <div class="stat-item">
+            <span class="stat-num" id="stat-interactions">0</span>
+            <span class="stat-label">互动</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-num" id="stat-time">0</span>
+            <span class="stat-label">分钟</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-num" id="stat-chat">0</span>
+            <span class="stat-label">聊天</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="discovery-section">
+        <div class="stats-title">发现进度</div>
+        <div id="discovery-bar-container">
+          <div id="discovery-bar"></div>
+          <span id="discovery-text">0 / 6</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings Tab -->
+    <div id="settings-tab" class="tab-pane hidden">
+      <div id="settings-groups"></div>
+    </div>
+  </div>
+
+  <script src="dashboard.js"></script>
+</body>
+</html>

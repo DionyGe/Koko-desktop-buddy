@@ -1,4 +1,4 @@
-// Live2D renderer — Anya model with full expression + motion API
+// Live2D renderer — character model with full expression + motion API
 // Uses PixiJS + pixi-live2d-display for smooth mesh animation with physics
 
 class Live2DRenderer {
@@ -17,7 +17,7 @@ class Live2DRenderer {
     return this._sleeping;
   }
 
-  async init(container) {
+  async init(container, modelPath, hideZzzPart) {
     this.app = new PIXI.Application({
       width: container.clientWidth,
       height: container.clientHeight,
@@ -37,23 +37,25 @@ class Live2DRenderer {
 
     try {
       const model = await PIXI.live2d.Live2DModel.from(
-        'assets/live2d/ANIYA-walk/ANIYA-walk/ANIYA.model3.json'
+        modelPath || 'assets/live2d/ANIYA-walk/ANIYA-walk/ANIYA.model3.json'
       );
 
       this.model = model;
       this._fitModel(container);
       this.app.stage.addChild(model);
 
-      // Hide the built-in zzz part so it never renders
-      const coreModel = model.internalModel.coreModel;
-      const zzzPartIndex = coreModel._partIds.indexOf('zzz');
-      if (zzzPartIndex >= 0) {
-        coreModel.setPartOpacityByIndex(zzzPartIndex, 0);
-        // Override on every tick to prevent expressions from re-enabling it
-        model.internalModel.motionManager.on('afterUpdate', () => {
+      // Hide the built-in zzz part so it never renders (model-specific)
+      if (hideZzzPart) {
+        const coreModel = model.internalModel.coreModel;
+        const zzzPartIndex = coreModel._partIds.indexOf('zzz');
+        if (zzzPartIndex >= 0) {
           coreModel.setPartOpacityByIndex(zzzPartIndex, 0);
-        });
-        console.log('[Live2D] zzz part hidden permanently');
+          // Override on every tick to prevent expressions from re-enabling it
+          model.internalModel.motionManager.on('afterUpdate', () => {
+            coreModel.setPartOpacityByIndex(zzzPartIndex, 0);
+          });
+          console.log('[Live2D] zzz part hidden permanently');
+        }
       }
 
       // Throttle to 24fps — a desktop pet doesn't need 60fps
@@ -72,13 +74,13 @@ class Live2DRenderer {
       this._onReadyCallbacks.forEach(cb => cb());
       this._onReadyCallbacks = [];
 
-      console.log(`[Live2D] Anya loaded — ${this._expressionMap.size} expressions, physics active.`);
+      console.log(`[Live2D] Model loaded — ${this._expressionMap.size} expressions, physics active.`);
     } catch (err) {
       console.error('[Live2D] Failed to load model:', err);
-      // Show static fallback image so the window isn't empty
-      const fallback = document.createElement('img');
-      fallback.src = 'assets/sprites/base.png';
-      fallback.style.cssText = 'position:absolute;bottom:0;left:50%;transform:translateX(-50%);max-width:85%;max-height:85%;object-fit:contain;';
+      // Show error text so the window isn't empty
+      const fallback = document.createElement('div');
+      fallback.textContent = 'Live2D model failed to load';
+      fallback.style.cssText = 'position:absolute;bottom:40%;left:50%;transform:translateX(-50%);color:#fff;font-size:14px;text-align:center;opacity:0.6;';
       container.appendChild(fallback);
       // Still mark as ready so the app continues running
       this.ready = true;
@@ -138,26 +140,52 @@ class Live2DRenderer {
   }
 
   // Play a motion from a group (e.g., 'Scene1', 'Scene2', 'Scene3')
-  // durationMs: estimated duration so we can track when it ends
+  // durationMs: safety timeout — motion ends via event if non-looping, or timeout for looping motions
   playMotion(group, index = 0, durationMs = 0) {
     if (!this.model) return;
     this.model.motion(group, index);
     this._motionPlaying = true;
     console.log(`[Live2D] Motion: ${group}[${index}]`);
 
-    // Auto-clear motion flag after estimated duration
-    clearTimeout(this._motionEndTimer);
-    if (durationMs > 0) {
-      this._motionEndTimer = setTimeout(() => {
-        this._motionPlaying = false;
-        console.log(`[Live2D] Motion ${group} ended (timer)`);
-      }, durationMs);
-    } else {
-      // Default: clear after 15 seconds max
-      this._motionEndTimer = setTimeout(() => {
-        this._motionPlaying = false;
-      }, 15000);
+    // Clean up previous motion finish listener
+    const motionMgr = this.model.internalModel.motionManager;
+    if (this._motionFinishCb) {
+      motionMgr.off('motionFinish', this._motionFinishCb);
+      this._motionFinishCb = null;
     }
+
+    const onMotionEnd = () => {
+      clearTimeout(this._motionEndTimer);
+      if (this._motionFinishCb) {
+        motionMgr.off('motionFinish', this._motionFinishCb);
+        this._motionFinishCb = null;
+      }
+      this._motionPlaying = false;
+      if (this.model) this.model.motion('Idle', 0);
+      console.log(`[Live2D] Motion ${group} ended → idle`);
+    };
+
+    // Event-driven end: motionManager fires motionFinish for non-looping motions
+    this._motionFinishCb = onMotionEnd;
+    motionMgr.on('motionFinish', onMotionEnd);
+
+    // Safety timeout for looping motions that never fire motionFinish
+    clearTimeout(this._motionEndTimer);
+    const dur = durationMs > 0 ? durationMs : 15000;
+    this._motionEndTimer = setTimeout(onMotionEnd, dur);
+  }
+
+  // Stop any playing motion immediately and resume idle
+  stopMotion() {
+    if (!this._motionPlaying) return;
+    clearTimeout(this._motionEndTimer);
+    if (this._motionFinishCb && this.model) {
+      this.model.internalModel.motionManager.off('motionFinish', this._motionFinishCb);
+      this._motionFinishCb = null;
+    }
+    this._motionPlaying = false;
+    if (this.model) this.model.motion('Idle', 0);
+    console.log('[Live2D] Motion stopped → idle');
   }
 
   // Force-exit costumed state: reset expression to default
@@ -184,7 +212,7 @@ class Live2DRenderer {
     return this._motionPlaying || false;
   }
 
-  // Whether Anya is in a costumed state (peanut, costume)
+  // Whether character is in a costumed state
   get isCostumed() {
     return this._costumed || false;
   }
@@ -250,6 +278,27 @@ class Live2DRenderer {
       }
     };
     this.app.ticker.add(tick);
+  }
+
+  // --- Parameter control API (for ParamAnimator / behavior chains) ---
+
+  // Set a Live2D parameter value directly
+  setParam(paramId, value) {
+    if (!this.model) return;
+    const coreModel = this.model.internalModel.coreModel;
+    const index = coreModel._parameterIds.indexOf(paramId);
+    if (index >= 0) {
+      coreModel.setParameterValueByIndex(index, value);
+    }
+  }
+
+  // Read current value of a Live2D parameter
+  getParam(paramId) {
+    if (!this.model) return 0;
+    const coreModel = this.model.internalModel.coreModel;
+    const index = coreModel._parameterIds.indexOf(paramId);
+    if (index < 0) return 0;
+    return coreModel.getParameterValueByIndex(index);
   }
 
   onReady(callback) {

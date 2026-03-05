@@ -15,6 +15,9 @@ const BROWSER_APPS = [
   'Microsoft Edge', 'Brave Browser', 'Opera',
 ];
 
+// Browser pages that count as "working" (matched against window title)
+const WORK_SITES = ['antigravity'];
+
 const POLL_INTERVAL_MS = 30000; // 30 seconds — desktop context rarely changes faster
 
 // Apps with native AppleScript title support (no Accessibility permission needed)
@@ -91,7 +94,7 @@ class DesktopMonitor extends EventEmitter {
       this._musicPlaying = musicState;
       this._musicTrack = musicTrack;
 
-      const newScene = this._determineScene(frontApp, musicState);
+      const newScene = this._determineScene(frontApp, musicState, windowTitle);
 
       // Track work duration
       const isWorking = newScene === 'working' || newScene === 'working_music';
@@ -169,16 +172,19 @@ class DesktopMonitor extends EventEmitter {
     }
   }
 
-  _determineScene(app, musicPlaying) {
+  _determineScene(app, musicPlaying, title = '') {
     const isIDE = IDE_APPS.some(name =>
       app.toLowerCase().includes(name.toLowerCase())
     );
     const isBrowser = BROWSER_APPS.some(name =>
       app.toLowerCase().includes(name.toLowerCase())
     );
+    const isWorkSite = isBrowser && WORK_SITES.some(name =>
+      title.toLowerCase().includes(name.toLowerCase())
+    );
 
-    if (isIDE && musicPlaying) return 'working_music';
-    if (isIDE) return 'working';
+    if ((isIDE || isWorkSite) && musicPlaying) return 'working_music';
+    if (isIDE || isWorkSite) return 'working';
     if (musicPlaying && !isBrowser) return 'music';
     if (isBrowser) return 'browsing';
     return 'idle';
@@ -258,8 +264,10 @@ class DesktopMonitor extends EventEmitter {
 
   _getFrontmostApp() {
     return new Promise((resolve) => {
+      // Use NSWorkspace localizedName — returns the real app name (e.g. "Cursor")
+      // instead of process name (e.g. "Electron") for Electron-based apps
       exec(
-        `osascript -e 'tell application "System Events" to get name of first application process whose frontmost is true'`,
+        `osascript -l JavaScript -e 'ObjC.import("AppKit"); $.NSWorkspace.sharedWorkspace.frontmostApplication.localizedName.js'`,
         { timeout: 3000 },
         (err, stdout) => {
           if (err) return resolve('');

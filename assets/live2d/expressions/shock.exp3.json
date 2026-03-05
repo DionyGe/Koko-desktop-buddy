@@ -1,0 +1,11 @@
+{
+  "Type": "Live2D Expression",
+  "FadeInTime": 0.3,
+  "FadeOutTime": 0.5,
+  "Parameters": [
+    { "Id": "ParamBrowLForm", "Value": 0.5, "Blend": "Add" },
+    { "Id": "ParamBrowRForm", "Value": 0.5, "Blend": "Add" },
+    { "Id": "ParamMouthOpenY", "Value": 0.8, "Blend": "Add" },
+    { "Id": "ParamMouthForm", "Value": -0.2, "Blend": "Add" }
+  ]
+}

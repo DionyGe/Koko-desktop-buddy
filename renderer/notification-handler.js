@@ -73,8 +73,14 @@ class NotificationHandler {
     }
 
     // Mood adjustments based on event type
-    if (['complete', 'task_complete', 'all_complete'].includes(type)) {
+    if (type === 'claude_complete') {
+      this._mood.adjust(+0.5);
+    } else if (type === 'claude_error') {
+      this._mood.adjust(-0.3);
+    } else if (['complete', 'task_complete', 'all_complete'].includes(type)) {
       this._mood.adjust(+1);
+    } else if (type === 'level_up' || type === 'milestone') {
+      this._mood.adjust(+2);
     } else if (['error', 'failure', 'warning'].includes(type)) {
       this._mood.adjust(-1);
     } else if (['overwork', 'late_night'].includes(type)) {
@@ -87,6 +93,12 @@ class NotificationHandler {
       this._particles.emit('stars');
     } else if (['complete', 'task_complete', 'mission_start'].includes(type)) {
       this._particles.emit('stars');
+    } else if (type === 'claude_complete') {
+      this._particles.emit('confetti');
+      this._particles.emit('stars');
+    } else if (type === 'level_up' || type === 'milestone') {
+      this._particles.emit('confetti');
+      this._particles.emit('hearts');
     } else if (['error', 'warning', 'permission'].includes(type)) {
       this._particles.emit('angry');
     } else if (type === 'failure') {
@@ -129,6 +141,11 @@ NotificationHandler.NOTIFY_MAP = {
   health_meal:          { expr: 'grin', bubble: true },
   health_micro:         { expr: 'gesture', bubble: true },
   health_evening:       { expr: 'grin', bubble: true },
+  claude_complete:      { expr: 'waku', bubble: true },
+  claude_error:         { expr: 'cry', bubble: true },
+  level_up:             { expr: 'star', bubble: true, motion: 'Scene1', idleDelay: 5000 },
+  milestone:            { expr: 'waku', bubble: true, motion: 'Scene1', idleDelay: 5000 },
+  migration:            { expr: 'star', bubble: true },
 };
 
 NotificationHandler.FALLBACK = { expr: 'grin', bubble: true };

@@ -32,6 +32,7 @@ function readBody(req) {
 
 function startServer(initialWindow) {
   let mainWindow = initialWindow;
+  let claudeMonitor = null;
 
   const server = http.createServer(async (req, res) => {
     // Block cross-origin requests from browsers (prevent CSRF from malicious webpages)
@@ -98,6 +99,19 @@ function startServer(initialWindow) {
       return;
     }
 
+    // Claude Code hook events → ClaudeMonitor
+    if (req.method === 'POST' && req.url === '/claude-event') {
+      try {
+        const data = await readBody(req);
+        if (claudeMonitor) claudeMonitor.handleEvent(data);
+      } catch (_) {
+        // Silently accept even malformed data — don't block Claude
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end('{"ok":true}');
+      return;
+    }
+
     // Notification endpoint
     if (req.method === 'POST' && req.url === '/notify') {
       try {
@@ -140,6 +154,7 @@ function startServer(initialWindow) {
   });
 
   server.updateWindow = (win) => { mainWindow = win; };
+  server.setClaudeMonitor = (monitor) => { claudeMonitor = monitor; };
   return server;
 }
 

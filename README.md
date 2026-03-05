@@ -23,7 +23,7 @@ A Live2D desktop companion app featuring Anya Forger from Spy x Family. She sits
 
 ```bash
 # Clone the repository
-git clone https://github.com/your-username/aniya-companion.git
+git clone https://github.com/<your-username>/aniya-companion.git
 cd aniya-companion
 
 # Install dependencies
@@ -69,7 +69,7 @@ The Live2D model is **not included** in this repository due to licensing restric
    ```
 3. If your model uses a different path, update the model path in `renderer/live2d-renderer.js`.
 
-The Live2D Cubism Core SDK and PixiJS Live2D Display libraries are vendored in `vendor/` and `renderer/vendor/`.
+The Live2D Cubism Core SDK and PixiJS Live2D Display libraries are vendored in `vendor/`.
 
 ## Project Structure
 
@@ -86,7 +86,7 @@ aniya-companion/
 ├── desktop-monitor.js       # Active window monitor (osascript)
 ├── health-reminder.js       # Health reminder scheduler
 ├── task-manager.js          # Daily task tracker
-├── memory-tracker.js        # Conversation memory
+├── memory-tracker.js        # Behavioral memory (wake patterns, app usage, health logs)
 ├── daily-script.js          # Daily routine scripts
 ├── tray-icon.js             # System tray icon
 ├── prompts/
@@ -97,9 +97,19 @@ aniya-companion/
 │   ├── live2d-renderer.js   # Live2D model loading and rendering
 │   ├── chat-controller.js   # Chat UI logic
 │   ├── mood-system.js       # Expression and mood state
-│   ├── scene-engine.js      # Scene transitions
+│   ├── scene-engine.js      # Scene transitions and idle cycles
+│   ├── param-animator.js    # Smooth parameter animations
+│   ├── behavior-chain.js    # Multi-step behavior chains
+│   ├── autonomous-gaze.js   # Autonomous eye movement
+│   ├── discovery-system.js  # Progressive feature discovery
+│   ├── hint-system.js       # Interaction hints and guidance
+│   ├── bubble.js            # Chat bubble rendering
+│   ├── particles.js         # Particle effects
 │   ├── tts-manager.js       # TTS playback in renderer
 │   ├── voice-input.js       # Microphone capture
+│   ├── startup-greeting.js  # Time-aware startup greetings
+│   ├── notification-handler.js # External notification display
+│   ├── interaction-handler.js  # User interaction processing
 │   └── style.css            # Styles
 ├── assets/
 │   └── live2d/              # Live2D model files (user-supplied)

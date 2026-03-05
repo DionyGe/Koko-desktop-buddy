@@ -8,17 +8,42 @@ class Bubble {
     this._queue = [];
   }
 
-  show(text, duration = 4000) {
+  show(text, duration = 4000, subtitle = null) {
+    // Replace character name placeholder with configured name
+    const charName = window._characterName || '可可';
+    if (charName !== '阿尼亚' && charName !== '阿尼娅') {
+      text = text.replace(/阿尼亚|阿尼娅/g, charName);
+    }
+
     // If a bubble is currently visible, queue instead of replacing
     if (this.el) {
-      this._queue.push({ text, duration });
+      this._queue.push({ text, duration, subtitle });
       if (this._queue.length > 5) this._queue.shift();
       return;
     }
 
     this.el = document.createElement('div');
     this.el.className = 'bubble';
-    this.el.textContent = text.length > 120 ? text.slice(0, 117) + '...' : text;
+    const textNode = document.createTextNode(text.length > 120 ? text.slice(0, 117) + '...' : text);
+    this.el.appendChild(textNode);
+
+    // Add subtitle if provided (hint system uses this for operation tips)
+    if (subtitle) {
+      const subtitleEl = document.createElement('div');
+      subtitleEl.className = 'bubble-subtitle';
+      subtitleEl.textContent = subtitle;
+      this.el.appendChild(subtitleEl);
+    }
+
+    // Click to dismiss (plain bubbles only, not action bubbles)
+    this.el.addEventListener('click', () => {
+      if (!this._hasAction) {
+        clearTimeout(this.hideTimer);
+        this.hideTimer = null;
+        this._fadeOut();
+      }
+    });
+
     this.container.appendChild(this.el);
 
     // Force reflow then trigger show animation
@@ -32,6 +57,11 @@ class Bubble {
 
   // Show bubble with a clickable action button
   showWithAction(text, actionLabel, onAction, duration = 6000) {
+    // Replace character name placeholder with configured name
+    const charName = window._characterName || '可可';
+    if (charName !== '阿尼亚' && charName !== '阿尼娅') {
+      text = text.replace(/阿尼亚|阿尼娅/g, charName);
+    }
     // Action bubbles take priority — hide current bubble immediately
     this.hide();
 
@@ -94,7 +124,7 @@ class Bubble {
       // Process next queued message
       if (this._queue.length > 0) {
         const next = this._queue.shift();
-        this.show(next.text, next.duration);
+        this.show(next.text, next.duration, next.subtitle);
       }
     }, 300);
   }

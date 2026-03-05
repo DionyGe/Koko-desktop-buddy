@@ -1,10 +1,6 @@
 const { EventEmitter } = require('events');
 const { config } = require('./config-manager');
 
-const DEFAULT_COOLDOWN_MS = 5 * 60 * 1000;       // 5 minutes between reactions
-const DEFAULT_MAX_REACTIONS_PER_HOUR = 3;
-const DEFAULT_DEEP_WORK_THRESHOLD_MS = 10 * 60 * 1000;  // 10 min continuous IDE = deep work
-
 // Title patterns that trigger reactions
 const PATTERNS = [
   {

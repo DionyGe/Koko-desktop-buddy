@@ -4,11 +4,15 @@
 
 const fs = require('fs');
 const path = require('path');
+const os = require('os');
 const https = require('https');
 const http = require('http');
 const { config } = require('./config-manager');
 
-const PROMPT_PATH = path.join(__dirname, 'prompts', 'aniya.md');
+function getPromptPath() {
+  const promptFile = config.get('character.promptFile', 'prompts/koko.md');
+  return path.join(__dirname, promptFile);
+}
 
 const MAX_CHAT_HISTORY = 20; // 10 user + 10 assistant turns
 
@@ -16,10 +20,15 @@ class LLMBridge {
   constructor() {
     this.characterPrompt = '';
     this._chatHistory = [];
+    this._historyFile = path.join(os.homedir(), '.aniya-chat-history.json');
     this._memoryTracker = null;
+    this._episodicMemory = null;
+    this._chatMessageCount = 0;
     this._chatLock = Promise.resolve(); // async mutex for chatStream
+    this._currentReq = null;
+    this._loadHistory();
     try {
-      this.characterPrompt = fs.readFileSync(PROMPT_PATH, 'utf-8');
+      this.characterPrompt = fs.readFileSync(getPromptPath(), 'utf-8');
     } catch (err) {
       console.error('[LLM] Failed to load character prompt:', err.message);
     }
@@ -28,6 +37,10 @@ class LLMBridge {
   // Inject MemoryTracker so chat context includes behavioral data
   setMemoryTracker(tracker) {
     this._memoryTracker = tracker;
+  }
+
+  setEpisodicMemory(em) {
+    this._episodicMemory = em;
   }
 
   // Resolve {{USER_NAME}} placeholder in prompt text
@@ -50,6 +63,11 @@ class LLMBridge {
       { role: 'user', content: `${systemPrompt}\n\n---\n\n${userPrompt}` },
     ];
 
+    // Short-circuit: no API key (except ollama which is local) → use static fallback
+    if (!apiKey && provider !== 'ollama') {
+      return this.getFallback(userPrompt);
+    }
+
     try {
       switch (provider) {
         case 'claude':
@@ -62,34 +80,6 @@ class LLMBridge {
       }
     } catch (err) {
       console.error(`[LLM] ${provider} call failed:`, err.message);
-      return this.getFallback(userPrompt);
-    }
-  }
-
-  // Streaming: calls onChunk(text) for each chunk, returns full response
-  async askStream(userPrompt, onChunk, { timeout = 30000 } = {}) {
-    const provider = this._getProvider();
-    const model = this._getModel(provider);
-    const apiKey = this._getApiKey(provider);
-    console.log(`[LLM] stream provider=${provider} model=${model}`);
-
-    const systemPrompt = this._resolvePrompt(this.characterPrompt);
-    const messages = [
-      { role: 'user', content: `${systemPrompt}\n\n---\n\n${userPrompt}` },
-    ];
-
-    try {
-      switch (provider) {
-        case 'claude':
-          return await this._callAnthropic(systemPrompt, [{ role: 'user', content: userPrompt }], true, onChunk, timeout, apiKey, model);
-        case 'ollama':
-          return await this._callOllama(messages, true, onChunk, timeout, model);
-        case 'deepseek':
-        default:
-          return await this._callDeepSeek(messages, true, onChunk, timeout, apiKey, model);
-      }
-    } catch (err) {
-      console.error(`[LLM] ${provider} stream failed:`, err.message);
       return this.getFallback(userPrompt);
     }
   }
@@ -117,6 +107,7 @@ class LLMBridge {
 
     // Append user message to history
     this._chatHistory.push({ role: 'user', content: userMessage });
+    this._chatMessageCount++;
 
     // Build system prompt enriched with behavioral data
     let systemPrompt = this._resolvePrompt(this.characterPrompt);
@@ -124,12 +115,27 @@ class LLMBridge {
       const summary = this._memoryTracker.getWorkPatternSummary();
       if (summary && summary !== '暂无行为数据') {
         const userName = config.get('user.name', '') || 'User';
-        systemPrompt += `\n\n---\n${userName} の行動パターン（参考にして）: ${summary}`;
+        systemPrompt += `\n\n---\n${userName} 的行为模式（参考）：${summary}`;
+      }
+    }
+    // Inject episodic memory context
+    if (this._episodicMemory) {
+      const recentEpisodes = this._episodicMemory.getRecent(5);
+      if (recentEpisodes.length > 0) {
+        const memoryContext = recentEpisodes.map(ep =>
+          `[${this._formatRelativeTime(ep.timestamp)}] ${ep.summary}`
+        ).join('\n');
+        systemPrompt += `\n\n你和用户的近期记忆:\n${memoryContext}\n可以自然地引用这些记忆。`;
       }
     }
     let fullReply = '';
 
     try {
+      // API key check — ollama doesn't need one
+      if (!apiKey && provider !== 'ollama') {
+        throw new Error('NO_API_KEY: LLM API key not configured');
+      }
+
       switch (provider) {
         case 'claude':
           fullReply = await this._callAnthropic(systemPrompt, [...this._chatHistory], true, onChunk, timeout, apiKey, model);
@@ -157,89 +163,118 @@ class LLMBridge {
       while (this._chatHistory.length > MAX_CHAT_HISTORY) {
         this._chatHistory.splice(0, 2);
       }
+      this._saveHistory();
+      // Record chat topic for substantial conversations
+      if (this._episodicMemory && this._chatMessageCount >= 10 && this._chatMessageCount % 10 === 0) {
+        this._recordChatTopic();
+      }
 
       return fullReply;
     } catch (err) {
       console.error(`[LLM] chat ${provider} failed:`, err.message);
       // Remove the failed user message from history
       this._chatHistory.pop();
+      // Propagate API errors to UI — only fallback for non-API edge cases
+      if (err.message.includes('NO_API_KEY') || /^HTTP [45]\d\d/.test(err.message)) {
+        throw err;
+      }
       return this.getFallback(userMessage);
     }
   }
 
+  cancelStream() {
+    if (this._currentReq) {
+      this._currentReq.destroy(new Error('User cancelled'));
+      this._currentReq = null;
+    }
+  }
+
+  getChatHistory() {
+    return this._chatHistory;
+  }
+
   clearChatHistory() {
+    // Extract topic if enough messages were exchanged
+    if (this._episodicMemory && this._chatMessageCount >= 5) {
+      this._recordChatTopic();
+    }
+    this._chatMessageCount = 0;
     this._chatHistory = [];
+    this._saveHistory();
     console.log('[LLM] Chat history cleared');
   }
 
-  // Generate morning briefing
-  async morningBriefing(tasks) {
-    const taskList = tasks.map((t, i) =>
-      `${i + 1}. [${t.done ? 'x' : ' '}] ${t.name}`
-    ).join('\n');
+  _recordChatTopic() {
+    try {
+      // Simple heuristic: take last few user messages to form a topic summary
+      const userMessages = this._chatHistory
+        .filter(m => m.role === 'user')
+        .slice(-3)
+        .map(m => m.content);
 
-    return this.ask(
-      `場景：早間簡報\n\n今天的任務：\n${taskList}\n\n請生成 Aniya 的早間簡報。`
-    );
+      if (userMessages.length === 0) return;
+
+      // Simple topic extraction: take first 20 chars of the most recent user message
+      const lastMsg = userMessages[userMessages.length - 1];
+      const topic = lastMsg.length > 20 ? lastMsg.slice(0, 20) + '...' : lastMsg;
+
+      this._episodicMemory.record('chat_topic',
+        `和主人聊了「${topic}」`,
+        { topic, messageCount: this._chatMessageCount },
+        2, ['chat']);
+    } catch (err) {
+      console.error('[LLM] Failed to record chat topic:', err.message);
+    }
   }
 
-  // Generate task completion reaction
-  async taskComplete(task, progress) {
-    const userName = config.get('user.name', '') || 'User';
-    return this.ask(
-      `場景：任務完成反應\n\n${userName} 剛完成了：${task.name}\n今日進度：${progress.done}/${progress.total}\n\n請生成 Aniya 的反應。`
-    );
+  _saveHistory() {
+    const tmpFile = this._historyFile + '.tmp';
+    try {
+      fs.writeFileSync(tmpFile, JSON.stringify(this._chatHistory, null, 2));
+      fs.renameSync(tmpFile, this._historyFile);
+    } catch (err) {
+      console.error('[LLM] Failed to save chat history:', err.message);
+      try { fs.unlinkSync(tmpFile); } catch (_) {}
+    }
   }
 
-  // Generate all tasks completed reaction
-  async allComplete(tasks) {
-    const taskNames = tasks.map(t => t.name).join('、');
-    return this.ask(
-      `場景：全部完成\n\n今天的任務全部完成了：${taskNames}\n\n請生成 Aniya 的反應。`
-    );
-  }
-
-  // Generate evening wrap-up
-  async eveningWrap(tasks) {
-    const done = tasks.filter(t => t.done).map(t => t.name);
-    const pending = tasks.filter(t => !t.done).map(t => t.name);
-
-    return this.ask(
-      `場景：晚間收尾\n\n今天完成了：${done.length > 0 ? done.join('、') : '無'}\n未完成：${pending.length > 0 ? pending.join('、') : '無'}\n\n請生成 Aniya 的晚間收尾，1句話。`
-    );
-  }
-
-  // Generate nudge
-  async nudge(pendingTasks) {
-    const names = pendingTasks.map(t => t.name).join('、');
-    return this.ask(
-      `場景：推一把\n\n還沒動的任務：${names}\n\n請生成 Aniya 的提醒，1句話，直接指出該做什麼。`
-    );
+  _loadHistory() {
+    try {
+      const raw = fs.readFileSync(this._historyFile, 'utf-8');
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) {
+        this._chatHistory = parsed.slice(-MAX_CHAT_HISTORY);
+        console.log(`[LLM] Loaded ${this._chatHistory.length} chat history messages`);
+      }
+    } catch (_) {
+      // File doesn't exist or is invalid — keep empty array
+    }
   }
 
   // Context-aware reaction — called by ContextBrain
   async contextReaction(reaction) {
     const userName = config.get('user.name', '') || 'User';
-    const lines = [`${userName} の画面状況:`];
-    if (reaction.context.app) lines.push(`- アプリ: ${reaction.context.app}`);
-    if (reaction.context.title) lines.push(`- タイトル: ${reaction.context.title}`);
+    const lines = [`${userName} 的屏幕状况：`];
+    if (reaction.context.app) lines.push(`- 应用：${reaction.context.app}`);
+    if (reaction.context.title) lines.push(`- 标题：${reaction.context.title}`);
     if (reaction.context.musicTrack) {
       const t = reaction.context.musicTrack;
-      lines.push(`- 再生中: ${typeof t === 'string' ? t : `${t.artist} - ${t.name}`}`);
+      lines.push(`- 正在播放：${typeof t === 'string' ? t : `${t.artist} - ${t.name}`}`);
     }
 
-    const prompt = `${lines.join('\n')}\n\n${userName} のことを見て、1文で自然に反応して。短く、アーニャらしく。`;
+    const charName = config.get('character.name', '可可');
+    const prompt = `${lines.join('\n')}\n\n看到 ${userName} 的画面，用1句话自然地反应。短一点，${charName}的语气。`;
     return this.ask(prompt, { timeout: 15000 });
   }
 
   // Fallback when all providers fail
   getFallback(prompt) {
-    if (prompt.includes('早间简报') || prompt.includes('早間簡報') || prompt.includes('morning')) return '今日もがんばるます！';
-    if (prompt.includes('任务完成') || prompt.includes('任務完成') || prompt.includes('complete')) return 'やったます！次もがんばるます！';
-    if (prompt.includes('全部完成') || prompt.includes('all')) return '全部終わったます！すごいます！';
-    if (prompt.includes('晚间') || prompt.includes('晚間') || prompt.includes('evening')) return '今日もお疲れ様ます。';
-    if (prompt.includes('推一把') || prompt.includes('nudge')) return 'そろそろやるます？';
-    if (prompt.includes('画面状況')) return 'ふーん...';
+    if (prompt.includes('早间简报') || prompt.includes('早間簡報') || prompt.includes('morning')) return '今天也加油呀！';
+    if (prompt.includes('任务完成') || prompt.includes('任務完成') || prompt.includes('complete')) return '完成啦！继续加油！';
+    if (prompt.includes('全部完成') || prompt.includes('all')) return '全部搞定！好厉害嘛！';
+    if (prompt.includes('晚间') || prompt.includes('晚間') || prompt.includes('evening')) return '今天辛苦啦。';
+    if (prompt.includes('推一把') || prompt.includes('nudge')) return '差不多该动了吧？';
+    if (prompt.includes('屏幕状况')) return '嗯哼...';
     return '...';
   }
 
@@ -298,7 +333,7 @@ class LLMBridge {
     if (stream) {
       return this._httpsStreamSSE(options, body, timeout, onChunk, 'deepseek');
     } else {
-      const data = await this._httpsRequest(options, body, timeout);
+      const data = await this._request(options, body, timeout);
       const json = JSON.parse(data);
       if (json.choices && json.choices[0] && json.choices[0].message) {
         return json.choices[0].message.content.trim();
@@ -334,7 +369,7 @@ class LLMBridge {
     if (stream) {
       return this._httpsStreamSSE(options, body, timeout, onChunk, 'anthropic');
     } else {
-      const data = await this._httpsRequest(options, body, timeout);
+      const data = await this._request(options, body, timeout);
       const json = JSON.parse(data);
       if (json.content && json.content[0] && json.content[0].text) {
         return json.content[0].text.trim();
@@ -366,7 +401,7 @@ class LLMBridge {
     if (stream) {
       return this._httpStreamNDJSON(options, body, timeout, onChunk);
     } else {
-      const data = await this._httpRequest(options, body, timeout);
+      const data = await this._request(options, body, timeout, 'http');
       const json = JSON.parse(data);
       if (json.message && json.message.content) {
         return json.message.content.trim();
@@ -377,37 +412,11 @@ class LLMBridge {
 
   // ─── HTTP helpers ───
 
-  // HTTPS non-streaming request — returns response body as string
-  _httpsRequest(options, body, timeout) {
+  // Non-streaming request — returns response body as string
+  _request(options, body, timeout, protocol = 'https') {
+    const mod = protocol === 'https' ? https : http;
     return new Promise((resolve, reject) => {
-      const req = https.request(options, (res) => {
-        let data = '';
-        res.on('data', (chunk) => { data += chunk; });
-        res.on('end', () => {
-          if (res.statusCode >= 200 && res.statusCode < 300) {
-            resolve(data);
-          } else {
-            reject(new Error(`HTTP ${res.statusCode}: ${data.substring(0, 300)}`));
-          }
-        });
-      });
-
-      req.on('error', reject);
-
-      const timer = setTimeout(() => {
-        req.destroy(new Error(`Request timed out after ${timeout}ms`));
-      }, timeout);
-
-      req.on('close', () => clearTimeout(timer));
-      req.write(body);
-      req.end();
-    });
-  }
-
-  // HTTP (plain) non-streaming request — for Ollama
-  _httpRequest(options, body, timeout) {
-    return new Promise((resolve, reject) => {
-      const req = http.request(options, (res) => {
+      const req = mod.request(options, (res) => {
         let data = '';
         res.on('data', (chunk) => { data += chunk; });
         res.on('end', () => {
@@ -524,13 +533,17 @@ class LLMBridge {
         });
       });
 
+      this._currentReq = req;
       req.on('error', reject);
 
       const timer = setTimeout(() => {
         req.destroy(new Error(`Stream timed out after ${timeout}ms`));
       }, timeout);
 
-      req.on('close', () => clearTimeout(timer));
+      req.on('close', () => {
+        clearTimeout(timer);
+        if (this._currentReq === req) this._currentReq = null;
+      });
       req.write(body);
       req.end();
     });
@@ -591,16 +604,34 @@ class LLMBridge {
         });
       });
 
+      this._currentReq = req;
       req.on('error', reject);
 
       const timer = setTimeout(() => {
         req.destroy(new Error(`Stream timed out after ${timeout}ms`));
       }, timeout);
 
-      req.on('close', () => clearTimeout(timer));
+      req.on('close', () => {
+        clearTimeout(timer);
+        if (this._currentReq === req) this._currentReq = null;
+      });
       req.write(body);
       req.end();
     });
+  }
+  _formatRelativeTime(timestamp) {
+    const diffMs = Date.now() - timestamp;
+    const diffHours = diffMs / 3600000;
+    const diffDays = diffMs / (24 * 3600000);
+
+    if (diffHours < 1) return '刚才';
+    if (diffHours < 24) return '今天';
+    if (diffDays < 2) return '昨天';
+    if (diffDays < 7) return `${Math.floor(diffDays)}天前`;
+    if (diffDays < 14) return '上周';
+    if (diffDays < 30) return `${Math.floor(diffDays / 7)}周前`;
+    if (diffDays < 60) return '上个月';
+    return `${Math.floor(diffDays / 30)}个月前`;
   }
 }
 

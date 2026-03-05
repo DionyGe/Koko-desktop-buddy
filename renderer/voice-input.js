@@ -44,7 +44,7 @@ class VoiceInput {
         this._starting = false;
         this._bubble.show('麦克风权限被拒绝了...', 3000);
         this._renderer.setExpression('cry');
-        this._tts.speakWithCooldown('えっ...マイクが使えない...');
+        this._tts.speakWithCooldown('呜...麦克风用不了...');
         return;
       }
     }
@@ -133,8 +133,12 @@ class VoiceInput {
       if (result.error) {
         console.error('[VoiceInput] Transcription error:', result.error);
         this._renderer.setExpression('speechless');
-        this._bubble.show('没听清楚...再说一次？', 3000);
-        this._tts.speakWithCooldown('ん？聞こえなかった...');
+        if (/API key|No Groq|key configured/i.test(result.error)) {
+          this._bubble.show('语音功能需要 Groq API Key~', 4000);
+        } else {
+          this._bubble.show('没听清楚...再说一次？', 3000);
+          this._tts.speakWithCooldown('嗯？没听清楚...');
+        }
         return;
       }
 

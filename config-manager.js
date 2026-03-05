@@ -50,10 +50,28 @@ const SCHEMA = {
   // STT (Groq Whisper)
   'stt.apiKey':   { type: 'string', default: '', label: 'Groq API Key', group: 'stt' },
   'stt.language': { type: 'string', default: 'zh', label: '识别语言', group: 'stt' },
+
+  // Episodic Memory
+  'memory.enabled':              { type: 'boolean', default: true,  label: '启用情景记忆', group: 'memory' },
+  'memory.recallProbability':    { type: 'number',  default: 0.15,  min: 0, max: 1, label: '记忆召回概率', group: 'memory' },
+  'memory.greetingMemoryChance': { type: 'number',  default: 0.2,   min: 0, max: 1, label: '启动记忆招呼概率', group: 'memory' },
+
+  // Character
+  'character.id':          { type: 'string',  default: 'koko',  label: '角色 ID',          group: 'character', restart: true },
+  'character.name':        { type: 'string',  default: '可可',  label: '角色名称',         group: 'character', restart: true },
+  'character.modelPath':   { type: 'string',  default: 'assets/live2d/hiyori_free_t08.model3.json', label: '模型路径', group: 'character', restart: true },
+  'character.fishVoiceId': { type: 'string',  default: '',      label: 'Fish Audio Voice ID', group: 'character' },
+  'character.systemVoice': { type: 'string',  default: '',         label: '系统语音名称',   group: 'character' },
+  'character.promptFile':  { type: 'string',  default: 'prompts/koko.md', label: '角色 Prompt 路径', group: 'character', restart: true },
+  'character.hideZzzPart': { type: 'boolean', default: false,   label: '隐藏 zzz 部件',    group: 'character', restart: true },
+
+  // Features
+  'features.mute': { type: 'boolean', default: false, label: '静音模式', group: 'features' },
 };
 
 // Group labels for UI rendering
 const GROUPS = {
+  character:      { label: '角色设置', icon: '🎭', order: -2 },
   user:           { label: '个人设置', icon: '👤', order: -1 },
   health:         { label: '健康提醒', icon: '💪', order: 0 },
   contextBrain:   { label: '上下文感知', icon: '⚡', order: 1 },
@@ -61,6 +79,8 @@ const GROUPS = {
   llm:            { label: 'LLM 设置', icon: '🤖', order: 3 },
   tts:            { label: 'TTS 语音合成', icon: '🔊', order: 4 },
   stt:            { label: 'STT 语音识别', icon: '🎙️', order: 5 },
+  memory:         { label: '情景记忆', icon: '🧠', order: 6 },
+  features:       { label: '功能开关', icon: '⚙️', order: 7 },
 };
 
 class ConfigManager extends EventEmitter {
@@ -84,18 +104,8 @@ class ConfigManager extends EventEmitter {
       console.warn(`[Config] Rejecting unknown key: ${key}`);
       return;
     }
-    // Type coercion based on schema
-    if (key in SCHEMA) {
-      const s = SCHEMA[key];
-      if (s.type === 'boolean') value = Boolean(value);
-      if (s.type === 'number') {
-        value = Number(value);
-        if (isNaN(value)) return;
-        if (s.min !== undefined) value = Math.max(s.min, value);
-        if (s.max !== undefined) value = Math.min(s.max, value);
-      }
-      if (s.type === 'string' || s.type === 'select') value = String(value);
-    }
+    value = this._coerce(key, value);
+    if (value === undefined) return; // NaN number → skip
 
     const oldValue = this.get(key);
     if (oldValue === value) return;
@@ -110,18 +120,8 @@ class ConfigManager extends EventEmitter {
     const changes = [];
     for (const [key, value] of Object.entries(updates)) {
       const oldValue = this.get(key);
-      let v = value;
-      if (key in SCHEMA) {
-        const s = SCHEMA[key];
-        if (s.type === 'boolean') v = Boolean(v);
-        if (s.type === 'number') {
-          v = Number(v);
-          if (isNaN(v)) continue;
-          if (s.min !== undefined) v = Math.max(s.min, v);
-          if (s.max !== undefined) v = Math.min(s.max, v);
-        }
-        if (s.type === 'string' || s.type === 'select') v = String(v);
-      }
+      let v = this._coerce(key, value);
+      if (v === undefined) continue; // NaN number → skip
       if (oldValue !== v) {
         this._data[key] = v;
         changes.push({ key, value: v, oldValue });
@@ -151,6 +151,20 @@ class ConfigManager extends EventEmitter {
   }
 
   // ─── Internal ───
+
+  _coerce(key, value) {
+    const def = SCHEMA[key];
+    if (!def) return value;
+    if (def.type === 'boolean') return value === true || value === 'true';
+    if (def.type === 'number') {
+      let n = Number(value);
+      if (isNaN(n)) return undefined;
+      if (def.min !== undefined) n = Math.max(def.min, n);
+      if (def.max !== undefined) n = Math.min(def.max, n);
+      return n;
+    }
+    return String(value);
+  }
 
   _load() {
     try {

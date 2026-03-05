@@ -37,9 +37,13 @@ Thumbs.db
 # Internal docs (not part of the app)
 PRD.md
 CHANGELOG.md
+STATUS.md
 plan.md
 OPENSOURCE-PLAN.md
 features.html
+
+# Claude Code project instructions (internal)
+CLAUDE.md
 
 # CLI helper script
 notify.sh
