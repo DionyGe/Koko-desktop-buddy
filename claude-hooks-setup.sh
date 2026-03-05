@@ -31,18 +31,18 @@ const HOOK_EVENTS = [
   "PostToolUseFailure", "Stop", "Notification", "SessionEnd"
 ];
 
-const aniyaHook = { type: "http", url: "http://localhost:19198/claude-event", timeout: 3 };
+const companionHook = { type: "http", url: "http://localhost:19198/claude-event", timeout: 3 };
 
 if (!settings.hooks) settings.hooks = {};
 
 for (const event of HOOK_EVENTS) {
   if (!settings.hooks[event]) settings.hooks[event] = [];
-  // Check if Aniya hook already exists
+  // Check if companion hook already exists
   const exists = settings.hooks[event].some(matcher =>
-    matcher.hooks && matcher.hooks.some(h => h.url === aniyaHook.url)
+    matcher.hooks && matcher.hooks.some(h => h.url === companionHook.url)
   );
   if (!exists) {
-    settings.hooks[event].push({ hooks: [aniyaHook] });
+    settings.hooks[event].push({ hooks: [companionHook] });
   }
 }
 

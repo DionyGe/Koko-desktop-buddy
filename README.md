@@ -23,7 +23,7 @@ A Live2D desktop companion app featuring Anya Forger from Spy x Family. She sits
 
 ```bash
 # Clone the repository
-git clone https://github.com/<your-username>/aniya-companion.git
+git clone https://github.com/DionyGe/aniya-companion.git
 cd aniya-companion
 
 # Install dependencies
@@ -58,16 +58,13 @@ Runtime settings are stored in `~/.aniya-config.json`. You can edit this file di
 
 The companion personality is defined in `prompts/aniya.md`. Edit this file to change how the companion speaks and behaves. The name and personality are fully customizable.
 
-## Live2D Model Setup
+## Live2D Model
 
-The Live2D model is **not included** in this repository due to licensing restrictions. You must supply your own Live2D Cubism 4 model.
+A free Live2D model ([Hiyori](https://www.live2d.com/en/learn/sample/)) is included for out-of-the-box use. To use your own Cubism 4 model:
 
-1. Obtain a Cubism 4 model (`.model3.json` format).
-2. Place the model files under `assets/live2d/`. The default expected path is:
-   ```
-   assets/live2d/ANIYA-walk/ANIYA-walk/ANIYA.model3.json
-   ```
-3. If your model uses a different path, update the model path in `renderer/live2d-renderer.js`.
+1. Place the model files under `assets/live2d/`.
+2. Update `character.modelPath` in `~/.aniya-config.json` to point to your `.model3.json`.
+3. The 16 expression files in `assets/live2d/expressions/` use standard Live2D parameters and work with most models.
 
 The Live2D Cubism Core SDK and PixiJS Live2D Display libraries are vendored in `vendor/`.
 
@@ -82,18 +79,24 @@ aniya-companion/
 ├── tts.js                   # Fish Audio TTS
 ├── stt.js                   # Groq Whisper STT
 ├── config-manager.js        # Config read/write (~/.aniya-config.json)
+├── affinity-system.js       # 10-level relationship progression
+├── episodic-memory.js       # Event recording and recall
 ├── context-brain.js         # Context-aware reaction engine
 ├── desktop-monitor.js       # Active window monitor (osascript)
+├── claude-monitor.js        # Claude Code session monitor (optional)
 ├── health-reminder.js       # Health reminder scheduler
 ├── task-manager.js          # Daily task tracker
-├── memory-tracker.js        # Behavioral memory (wake patterns, app usage, health logs)
+├── memory-tracker.js        # Behavioral memory (wake patterns, app usage)
 ├── daily-script.js          # Daily routine scripts
 ├── tray-icon.js             # System tray icon
+├── characters/
+│   └── *.js                 # Character personality profiles
 ├── prompts/
 │   └── aniya.md             # Character system prompt
 ├── renderer/
 │   ├── index.html           # Main window HTML
 │   ├── app.js               # Renderer entry point
+│   ├── soul-engine.js       # 5D internal state engine
 │   ├── live2d-renderer.js   # Live2D model loading and rendering
 │   ├── chat-controller.js   # Chat UI logic
 │   ├── mood-system.js       # Expression and mood state
@@ -111,8 +114,9 @@ aniya-companion/
 │   ├── notification-handler.js # External notification display
 │   ├── interaction-handler.js  # User interaction processing
 │   └── style.css            # Styles
+├── dashboard.html           # Settings and profile dashboard
 ├── assets/
-│   └── live2d/              # Live2D model files (user-supplied)
+│   └── live2d/              # Live2D model + expressions + motions
 ├── vendor/                  # Vendored JS libraries
 └── .env.example             # Environment variable template
 ```
