@@ -1,4 +1,4 @@
-# Aniya Companion
+# Koko Companion
 
 A Live2D desktop companion for Claude Code users on macOS. She announces when Claude finishes work, reminds you when input is needed, and keeps you company while you code.
 
@@ -18,8 +18,8 @@ Grab the latest `.dmg` from the **[Releases page](../../releases)**.
 Or run from source:
 
 ```bash
-git clone https://github.com/DionyGe/aniya-companion.git
-cd aniya-companion
+git clone https://github.com/DionyGe/koko-companion.git
+cd koko-companion
 npm install
 npm start
 ```
@@ -70,7 +70,7 @@ Narrative sequences that play out organically based on context:
 - **TTS** — Fish Audio custom voice + macOS system voice fallback
 - **Mood system** — time-of-day aware, affects expression selection
 - **Holiday greetings** — special reactions on holidays
-- **i18n** — English and Chinese
+- **i18n** — English, Chinese, and Japanese
 
 ## What Works Out of the Box
 
@@ -84,15 +84,32 @@ Everything works with zero configuration. An API key unlocks one optional featur
 | Mood system + expressions | Yes | Yes |
 | Voice (TTS) | macOS system voice | Fish Audio custom voice |
 
-## API Key (Optional)
+## API Key Setup (Optional)
 
-| Service | Purpose | Required? |
-|---------|---------|-----------|
-| [Fish Audio](https://fish.audio) | Custom voice synthesis | No — falls back to macOS system voice |
+The only optional API key is for **[Fish Audio](https://fish.audio)** — it gives the character a custom AI voice instead of the default macOS system voice.
+
+### Step-by-step:
+
+1. Go to [fish.audio](https://fish.audio) and create an account
+2. Go to **API Keys** in your dashboard and generate a new key
+3. Pick a voice model you like and copy its **Voice ID** (from the URL or model page)
+4. In the app, click the **tray icon** (menu bar) → **Settings**
+5. Under the **Voice** section, paste your **Fish Audio API Key**
+6. Under the **Character** section, paste the **Fish Audio Voice ID**
+7. Done! The character will now speak with the custom voice
+
+> Without an API key, the app still works — voice falls back to macOS system TTS (if `System Voice Name` is configured in Settings), or stays silent.
 
 ## Configuration
 
-Settings are adjustable via the tray icon menu, or by editing `~/.aniya-config.json` directly.
+Click the **tray icon** in the menu bar → **Settings** to open the settings window. You can configure:
+
+- **Character** — name, model path, voice ID
+- **Personal** — your name (used in greetings)
+- **Voice** — Fish Audio API key, voice temperature/variation
+- **General** — language (English / 中文 / 日本語), mute mode
+
+Settings are saved automatically and stored locally in `~/Library/Application Support/Aniya Companion/`.
 
 The character personality prompt lives in `prompts/aniya.md` — edit it to change how she speaks.
 
@@ -162,10 +179,6 @@ The app ships with the free [Hiyori](https://www.live2d.com/en/learn/sample/) sa
 4. Edit the personality prompt in `prompts/` to change how she speaks
 
 For a complete walkthrough see **[Create Your Own Character](docs/custom-character.md)**.
-
-## Related
-
-- **[koko-desktop-buddy](https://github.com/DionyGe/koko-desktop-buddy)** — IP-clean open source version with a different character
 
 ## License
 
