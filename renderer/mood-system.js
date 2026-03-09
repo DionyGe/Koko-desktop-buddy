@@ -8,7 +8,6 @@ class MoodSystem {
     this._max = 3;
     this._onTierChanged = null;
     this._claudeStatus = 'idle';
-    this._soulEngine = null;
 
     // Mood decays toward 0 every 60s
     this._decayInterval = setInterval(() => {
@@ -37,16 +36,11 @@ class MoodSystem {
     return 'neutral';
   }
 
-  // Soul engine integration
-  setSoulEngine(soul) { this._soulEngine = soul; }
-
   adjust(delta) {
     const oldTier = this.tier;
     this._mood = Math.max(this._min, Math.min(this._max, this._mood + delta));
     console.log(`[Mood] ${delta > 0 ? '+' : ''}${delta} → ${this._mood}`);
     if (this.tier !== oldTier && this._onTierChanged) this._onTierChanged(oldTier, this.tier);
-    // Feed mood changes to soul engine's emotion dimension
-    if (this._soulEngine) this._soulEngine.onMoodAdjusted(delta);
   }
 
   serialize() {
@@ -58,12 +52,7 @@ class MoodSystem {
   }
 
   // Weighted random selection from {expression: weight} pool + mood + time modifiers
-  // When soul engine is active, delegates to soul engine first
   pickFromPool(basePool) {
-    if (this._soulEngine) {
-      const soulPick = this._soulEngine.pickExpression(basePool);
-      if (soulPick) return soulPick;
-    }
     const weights = { ...basePool };
 
     const moodMod = this._getMoodModifier();
@@ -101,7 +90,7 @@ class MoodSystem {
     return entries[0][0];
   }
 
-  // Recovery timing — 恢復力強: fast bounce-back from negative emotions
+  // Recovery timing — fast bounce-back from negative emotions
   getReturnDelay(expression) {
     if (MoodSystem.NEGATIVE_EXPRESSIONS.has(expression)) return 2500;
     if (MoodSystem.POSITIVE_EXPRESSIONS.has(expression)) return 6000;
@@ -143,18 +132,16 @@ MoodSystem.MOOD_MODIFIERS = {
 };
 
 MoodSystem.TIME_MODIFIERS = {
-  lateNight:    { smalleye: 3, speechless: 1, waku: -2, surprise: -1 },  // 很困
-  earlyMorning: { smalleye: 1, grin: 1, waku: -1 },                     // 还没完全醒
-  morning:      { waku: 1, grin: 1 },                                    // 精力充沛
-  evening:      { grin: 1, smalleye: 1 },                                // 开始放松
-  night:        { smalleye: 2, grin: 1, waku: -1, surprise: -1 },       // 渐渐犯困
+  lateNight:    { smalleye: 3, speechless: 1, waku: -2, surprise: -1 },  // very sleepy
+  earlyMorning: { smalleye: 1, grin: 1, waku: -1 },                     // not fully awake
+  morning:      { waku: 1, grin: 1 },                                    // energetic
+  evening:      { grin: 1, smalleye: 1 },                                // winding down
+  night:        { smalleye: 2, grin: 1, waku: -1, surprise: -1 },       // getting drowsy
 };
 
 MoodSystem.CLAUDE_WEIGHTS = {
-  thinking: { surprise: 3, waku: 1 },
-  coding:   { default: 2, smalleye: 2, sleepy: -2 },
-  running:  { waku: 2, surprise: 1 },
-  error:    { cry: 3, speechless: 1, waku: -2 },
+  working: { surprise: 2, waku: 1, default: 1 },
+  error:   { cry: 3, speechless: 1, waku: -2 },
   // idle + complete: no weight overlay
 };
 

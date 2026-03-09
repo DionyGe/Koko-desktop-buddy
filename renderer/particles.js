@@ -24,6 +24,7 @@ function _recycleObj(obj) {
   }
 }
 
+// eslint-disable-next-line no-unused-vars -- used as global from app.js
 class ParticleSystem {
   constructor() {
     this.container = null;
@@ -193,7 +194,7 @@ const EFFECT_DEFS = {
   },
 
   // Confetti — all_complete celebration
-  confetti(w, h) {
+  confetti(w, _h) {
     const colors = [0xFF6B6B, 0xFFD93D, 0x6BCB77, 0x4D96FF, 0xFF69B4, 0xC084FC];
     return Array.from({ length: 25 }, () => {
       const g = _getGraphics();

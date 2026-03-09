@@ -1,3 +1,4 @@
+// eslint-disable-next-line no-unused-vars -- used as global from app.js
 class Bubble {
   constructor(containerElement) {
     this.container = containerElement;
@@ -8,26 +9,40 @@ class Bubble {
     this._queue = [];
   }
 
-  show(text, duration = 4000, subtitle = null) {
+  // style: null | 'rare' | 'context' | 'anniversary'
+  show(text, duration = 4000, subtitle = null, style = null) {
     // Replace character name placeholder with configured name
-    const charName = window._characterName || '阿尼亚';
-    if (charName !== '阿尼亚' && charName !== '阿尼娅') {
-      text = text.replace(/阿尼亚|阿尼娅/g, charName);
+    const defaultName = i18n.t('bubble.defaultName');
+    const charName = window._characterName || defaultName;
+    if (charName !== defaultName) {
+      text = text.replace(new RegExp(defaultName, 'g'), charName);
     }
 
     // If a bubble is currently visible, queue instead of replacing
     if (this.el) {
-      this._queue.push({ text, duration, subtitle });
+      this._queue.push({ text, duration, subtitle, style });
       if (this._queue.length > 5) this._queue.shift();
       return;
     }
 
     this.el = document.createElement('div');
     this.el.className = 'bubble';
+    if (style) {
+      this.el.classList.add(`bubble-${style}`);
+      // Add source label for styled bubbles (e.g. "💭 Memory", "👀 Screen")
+      const labelKey = `bubble.label.${style}`;
+      const labelText = typeof i18n !== 'undefined' ? i18n.t(labelKey) : null;
+      if (labelText && labelText !== labelKey) {
+        const labelEl = document.createElement('div');
+        labelEl.className = 'bubble-label';
+        labelEl.textContent = labelText;
+        this.el.appendChild(labelEl);
+      }
+    }
     const textNode = document.createTextNode(text.length > 120 ? text.slice(0, 117) + '...' : text);
     this.el.appendChild(textNode);
 
-    // Add subtitle if provided (hint system uses this for operation tips)
+    // Add subtitle if provided
     if (subtitle) {
       const subtitleEl = document.createElement('div');
       subtitleEl.className = 'bubble-subtitle';
@@ -58,9 +73,10 @@ class Bubble {
   // Show bubble with a clickable action button
   showWithAction(text, actionLabel, onAction, duration = 6000) {
     // Replace character name placeholder with configured name
-    const charName = window._characterName || '阿尼亚';
-    if (charName !== '阿尼亚' && charName !== '阿尼娅') {
-      text = text.replace(/阿尼亚|阿尼娅/g, charName);
+    const defaultName = i18n.t('bubble.defaultName');
+    const charName = window._characterName || defaultName;
+    if (charName !== defaultName) {
+      text = text.replace(new RegExp(defaultName, 'g'), charName);
     }
     // Action bubbles take priority — hide current bubble immediately
     this.hide();
@@ -83,6 +99,10 @@ class Bubble {
     this.el.appendChild(btn);
 
     this._hasAction = true;
+    // Disable mouse passthrough so the button is clickable
+    if (window.aniya && window.aniya.setMousePassthrough) {
+      window.aniya.setMousePassthrough(false);
+    }
     this.container.appendChild(this.el);
 
     void this.el.offsetWidth;
@@ -102,11 +122,17 @@ class Bubble {
     clearTimeout(this.animTimer);
     this.hideTimer = null;
     this.animTimer = null;
+    const hadAction = this._hasAction;
     this._hasAction = false;
 
     if (this.el) {
       this.el.remove();
       this.el = null;
+    }
+
+    // Restore mouse passthrough if an action bubble was dismissed
+    if (hadAction && window.aniya && window.aniya.setMousePassthrough) {
+      window.aniya.setMousePassthrough(true);
     }
   }
 
@@ -114,6 +140,7 @@ class Bubble {
     if (!this.el) return;
     this.el.classList.remove('show');
     this.el.classList.add('hide');
+    const hadAction = this._hasAction;
     this._hasAction = false;
 
     this.animTimer = setTimeout(() => {
@@ -121,10 +148,14 @@ class Bubble {
         this.el.remove();
         this.el = null;
       }
+      // Restore mouse passthrough if an action bubble faded out
+      if (hadAction && window.aniya && window.aniya.setMousePassthrough) {
+        window.aniya.setMousePassthrough(true);
+      }
       // Process next queued message
       if (this._queue.length > 0) {
         const next = this._queue.shift();
-        this.show(next.text, next.duration, next.subtitle);
+        this.show(next.text, next.duration, next.subtitle, next.style);
       }
     }, 300);
   }

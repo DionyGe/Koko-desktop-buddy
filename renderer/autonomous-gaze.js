@@ -31,11 +31,12 @@ const EYE_Y_RANGE = 1;   // ParamEyeBallY range
 const HEAD_X_RANGE = 30;  // ParamAngleX range (degrees)
 const HEAD_Y_RANGE = 30;  // ParamAngleY range (degrees)
 
+// eslint-disable-next-line no-unused-vars -- used as global from app.js
 class AutonomousGaze {
   // Shy reaction data for app.js to apply expression + bubble
   static CAUGHT_REACTION = {
     expression: 'smalleye',
-    bubble: { text: '...才没有在看你呢', probability: 0.3 },
+    bubble: { text: i18n.t('gaze.caughtBubble'), probability: 0.3 },
     blushDuration: 3000,
   };
 

@@ -1,6 +1,6 @@
 MIT License
 
-Copyright (c) 2025 Diony
+Copyright (c) 2025-2026 Diony
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -19,3 +19,13 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+EXCLUSION — Character Content
+
+The files under `characters/` and `prompts/` contain fan-made content inspired
+by characters from SPY x FAMILY by Tatsuya Endo. These files are NOT covered
+by the MIT License above. They are provided for personal, non-commercial use
+only. All character rights belong to their respective owners. See
+`characters/LICENSE` for details.

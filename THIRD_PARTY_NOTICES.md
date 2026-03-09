@@ -25,24 +25,19 @@ This project includes the following third-party software:
 
 ## External API Services
 
-This app integrates with the following external services. You must obtain your own API keys.
+This app optionally integrates with the following external services. You must obtain your own API keys.
 
 ### Fish Audio
-- Purpose: Text-to-Speech
+- Purpose: Text-to-Speech (character voice)
 - URL: https://fish.audio
 - Terms: https://fish.audio/terms
 
-### Groq
-- Purpose: Speech-to-Text (Whisper)
-- URL: https://console.groq.com
-- Terms: https://groq.com/terms-of-use
-
 ### DeepSeek
-- Purpose: LLM chat (optional provider)
+- Purpose: LLM for ambient screen-aware reactions (optional provider)
 - URL: https://platform.deepseek.com
 - Terms: https://platform.deepseek.com/terms
 
 ### Anthropic
-- Purpose: LLM chat (optional provider)
+- Purpose: LLM for ambient screen-aware reactions (optional provider)
 - URL: https://console.anthropic.com
 - Terms: https://www.anthropic.com/terms

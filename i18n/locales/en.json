@@ -1,0 +1,590 @@
+{
+  "interaction": {
+    "wake": "Haah... Anya's awake...",
+    "costume": {
+      "wearingText": "This outfit is so cute~",
+      "wearingTextDefault": "This outfit is so cute!",
+      "removeButton": "Let's change back",
+      "removeReaction": "Aww-- Anya wanted to wear it a little longer..."
+    },
+    "dragStart": [
+      "Ah, where are you taking Anya?",
+      "Whoa whoa whoa! Hold on tight!",
+      "Let's go!",
+      "Wait wait wait wait!"
+    ],
+    "dragDropGentle": [
+      "This spot's pretty nice~",
+      "Phew, are we there?",
+      "Mm, this works too",
+      "Are we there yet?"
+    ],
+    "dragDropRough": [
+      "Anya's so dizzy! Can you be gentler?!",
+      "Are you throwing Anya like a ball?!",
+      "Ugh, Anya's seeing stars",
+      "So dizzy, you're way too rough"
+    ],
+    "longPress": {
+      "ongoing": [
+        "Mmm...",
+        "More...",
+        "Feels so nice...",
+        "...zzz"
+      ],
+      "release": [
+        "Hehe, want even more?",
+        "Thank you!",
+        "Mm, that felt nice",
+        "Pet Anya again next time, okay?"
+      ]
+    },
+    "peanut": {
+      "offer": "Peanuts?! For Anya?! WAKU WAKU!",
+      "happy": "Mmmm yummy~ Thank you! Anya loves peanuts the most!"
+    }
+  },
+  "gaze": {
+    "caughtBubble": "...Anya was NOT looking at you"
+  },
+  "behavior": {
+    "dozing": {
+      "gettingSleepy": "Yaaawn...so sleepy...",
+      "joltAwake": "Hah! ...Anya was NOT sleeping!",
+      "interrupt": "Anya was NOT sleeping!"
+    },
+    "curious": {
+      "observeClosely": "Hmm...what's that?",
+      "satisfied": "Mm-hm...so that's how it is!",
+      "interrupt": "Wah! You scared me!"
+    },
+    "stretching": {
+      "stiff": "Been sitting too long...",
+      "stretchUp": "Stretch~",
+      "relax": "Much better! Keep going~",
+      "interrupt": "Ah...Anya was exercising!"
+    },
+    "bored": {
+      "sigh": "So bored...",
+      "lookAround": "What is Master doing?",
+      "perkUp": "waku waku~ wanna chat?",
+      "interrupt": "Master is here!"
+    },
+    "humming": {
+      "noticeMusic": "This song is so nice~",
+      "happyEnding": "la la la~♪",
+      "interrupt": "Ah...Anya was singing..."
+    },
+    "activeAffection": {
+      "pout": "Hmph, why won't you pay attention to Anya...",
+      "sadPout": "Anya is not happy...",
+      "interrupt": "Hehe, you noticed Anya!"
+    },
+    "missingYou": {
+      "lookWhereMouse": "...what is that person doing?",
+      "snapBack": "Hehe...it's nothing, nothing...",
+      "interrupt": "Ah! You're back!"
+    },
+    "secretSharing": {
+      "whisperFallback": "Shh...it's a secret!",
+      "giggle": "Teehee~",
+      "interrupt": "Wha...Anya didn't say anything!"
+    },
+    "secretDance": {
+      "feelBeat": "Hmm hmm hmm~ This rhythm is so nice...",
+      "finish": "Ta-da! Did you see that? Anya's special dance!",
+      "interrupt": "Ah! You saw that?! Anya was NOT dancing!"
+    },
+    "daydream": {
+      "unfocus": "Hmm...",
+      "imagine": "If there were a mountain of peanuts...",
+      "smile": "Hehe...that would be so nice...",
+      "snapBack": "Huh?! Anya was NOT daydreaming!",
+      "interrupt": "Wah! Anya was just...thinking about important stuff!"
+    },
+    "airDoodle": {
+      "idea": "Oh! Anya wants to draw something!",
+      "drawing": "And then...a circle here...",
+      "admire": "Hmm...how is it?",
+      "proud": "Masterpiece! Anya is a genius artist!",
+      "interrupt": "Ah! Don't look at it yet, it's not finished!"
+    },
+    "sleepyDrool": {
+      "gettingDrowsy": "Anya is so sleepy...",
+      "headDrooping": "Eyes...can't stay open...",
+      "drooling": "Zzz...zzz... (drooling)",
+      "deepDroolFallback": "...mmm...so comfy...zzz...",
+      "joltAwake": "Huh?! Anya was NOT drooling!",
+      "interrupt": "Anya...was NOT drooling!"
+    },
+    "focusedReading": {
+      "discovery": "Hmm...I see~",
+      "satisfied": "Mm-hm, got it!",
+      "interrupt": "Ah! Anya was reading!"
+    },
+    "studyEureka": {
+      "realize": "Oh! So that's how it is!",
+      "excited": "Learned something new~",
+      "interrupt": "Wah! Anya just figured something out!"
+    },
+    "studyFatigue": {
+      "notice": "My eyes are getting tired...",
+      "stretch": "Stretch~ That feels better...",
+      "sigh": "Phew~",
+      "interrupt": "Ah! Anya was just resting her eyes!"
+    }
+  },
+  "scene": {
+    "timeBubbles": {
+      "lateNight": [
+        "So sleepy...",
+        "It's really late...",
+        "...zzz...",
+        "Anya is sleepy too!",
+        "Go to sleep already...",
+        "It's so late...are you okay?",
+        "The night is so long...",
+        "Even the moon is sleeping by now...",
+        "Anya can barely keep her eyes open...",
+        "Your body needs rest, you know...",
+        "It's past bedtime... way past...",
+        "Anya will wait, but please sleep soon...",
+        "The peanuts are sleeping too...",
+        "How are you still awake?!",
+        "Anya is worried about you...",
+        "Everything is so quiet and dark...",
+        "Sleep is important! Anya read that!",
+        "Anya's eyelids are so heavy...",
+        "You're going to be so tired tomorrow...",
+        "Please... Anya is begging... go to bed..."
+      ],
+      "earlyMorning": [
+        "Yaaawn...good morning...",
+        "Wanna sleep more...",
+        "Morning...so early...",
+        "Want some coffee?",
+        "The sun is barely up...",
+        "Anya is not awake yet...",
+        "Five more minutes...",
+        "Why is morning so early...",
+        "Anya's brain is still sleeping...",
+        "Mmm...what day is it...",
+        "Is it really time to get up?",
+        "Anya needs peanuts to wake up...",
+        "So early... even birds are yawning...",
+        "Good...morning... *yaaawn*",
+        "Anya's eyes won't open all the way..."
+      ],
+      "evening": [
+        "It's evening already...",
+        "Good work today!",
+        "Wanna take a break?",
+        "Anya is a bit tired too!",
+        "The sky is getting pretty colors~",
+        "Almost time to relax!",
+        "Anya thinks you did a good job today!",
+        "Dinner time soon? Anya is hungry~",
+        "Today went by so fast!",
+        "Time to wind down, okay?",
+        "You worked really hard today~",
+        "Anya wants to just sit and chill...",
+        "Evening is Anya's favorite time!",
+        "How was your day? Tell Anya!",
+        "Let's take it easy now~"
+      ],
+      "night": [
+        "It's nighttime now...",
+        "Getting sleepy...",
+        "The day is almost over, right?",
+        "Don't push yourself too hard...",
+        "Anya is getting sleepy...",
+        "The stars must be out by now~",
+        "Maybe it's time to stop working?",
+        "Anya thinks sleep would be nice...",
+        "You've done enough for today!",
+        "Night night... almost...",
+        "Anya is yawning so much...",
+        "Wrapping up soon?",
+        "Your eyes must be tired...",
+        "Anya will keep watch while you rest~",
+        "Time to think about going to bed!"
+      ]
+    },
+    "ambientBubbles": {
+      "idle": [
+        "So bored...",
+        "...what should Anya do?",
+        "Anya is right here!",
+        "Spacing out...",
+        "No tasks yet?",
+        "Want some snacks...",
+        "Anyone wanna play with Anya?",
+        "What kind of day will it be?",
+        "Anya is counting the pixels...",
+        "How long has Anya been sitting here?",
+        "Peanuts would make this less boring...",
+        "Anya wonders what's outside...",
+        "Hmm hmm hmm~",
+        "Anya is practicing being patient!",
+        "Is anything going to happen today?",
+        "Maybe Anya should take a nap...",
+        "La la la... nothing to do...",
+        "Anya is thinking about peanuts again",
+        "Wiggle wiggle... Anya is fidgeting",
+        "What if Anya could fly~",
+        "Anya found a speck of dust!",
+        "Still nothing happening, huh...",
+        "Anya is getting really good at waiting",
+        "Wonder what other people are doing...",
+        "Anya tried counting to 100 but gave up at 7",
+        "The desk is Anya's kingdom now!",
+        "If Anya stares long enough, something will happen!",
+        "Anya is making up a story in her head~",
+        "Do computers ever get bored too?",
+        "Anya is here if you need anything!"
+      ],
+      "working": [
+        "Working hard...",
+        "So focused!",
+        "Anya is watching you too!",
+        "Code is so hard!",
+        "So amazing!",
+        "Can you keep going?",
+        "Anya is cheering for you! Go go go!",
+        "You make it look so easy~",
+        "All those letters and numbers...",
+        "Anya doesn't understand but it looks cool!",
+        "You're typing so fast!",
+        "Don't forget to drink water~",
+        "Anya is being super quiet for you!",
+        "Is it going well? Anya hopes so!",
+        "Wow, you've been at it for a while!",
+        "Anya believes in you!",
+        "That looks really complicated...",
+        "You're so smart!",
+        "Anya is learning just by watching~",
+        "Keep it up! Anya is right here!",
+        "Your brain must be working so hard!",
+        "Anya will protect you from distractions!",
+        "Almost done? ...no? That's okay!",
+        "Anya is sending you good vibes~",
+        "Take a break if you need one, okay?",
+        "Anya thinks you're doing great!",
+        "So many lines of code... waku waku!",
+        "Anya is your biggest fan!",
+        "You're going to finish, Anya knows it!",
+        "Shh... Anya is being quiet..."
+      ],
+      "music": [
+        "Nice song!♪",
+        "Anya likes this song!",
+        "♪~♪",
+        "Anya is vibing too!",
+        "Music makes Anya happy!",
+        "Wanna keep listening!",
+        "Anya is swaying back and forth~",
+        "This beat is so catchy!",
+        "La la la~ Anya is humming along!",
+        "Turn it up! ...just a little?",
+        "Anya wants to dance!",
+        "This song makes Anya feel sparkly!",
+        "Do do do~ ♪",
+        "Anya knows this one! ...maybe not",
+        "Music is like peanuts for the ears!",
+        "Anya's feet are tapping!",
+        "Play it again after this one!",
+        "Hehe, Anya is conducting an orchestra~",
+        "This part is Anya's favorite!",
+        "Anya is pretending to be a singer~",
+        "Bum bum bum~ ♪",
+        "So many good songs in the world!",
+        "Anya could listen to music forever!",
+        "This melody is stuck in Anya's head~",
+        "waku waku~ music time!"
+      ],
+      "workingMusic": [
+        "Working with music...so cool!",
+        "Feeling good!♪",
+        "So focused...",
+        "Music + work = super combo!",
+        "Anya is vibing while you type~",
+        "The rhythm helps you think, right?",
+        "Hehe, Anya is bopping along quietly!",
+        "This is the perfect background music!",
+        "Work mode with a soundtrack! So cool!",
+        "Anya can feel the productivity~",
+        "Type type type~ ♪ type type~",
+        "You look so cool working to music!",
+        "Anya is humming but trying to be quiet!",
+        "Focus level: maximum! Music level: perfect!",
+        "Even Anya feels like working right now!",
+        "The music makes everything better~",
+        "Anya is keeping the beat for you!",
+        "Coding to music is the best!",
+        "Hmm hmm hmm~ keep going!",
+        "Anya is your DJ and cheerleader!"
+      ],
+      "browsing": [
+        "What are you looking at?",
+        "That looks interesting...",
+        "Mm-hm...",
+        "Anya is curious too!",
+        "The internet is amazing!",
+        "What are you searching for?",
+        "Ooh, click on that one!",
+        "Anya wants to see too!",
+        "So many things to look at!",
+        "Is that a picture? Show Anya!",
+        "Scroll down, there might be more!",
+        "Anya is reading along... well, trying",
+        "The internet has everything!",
+        "Are you shopping? Buy peanuts!",
+        "That page has so many colors!",
+        "What did you find?",
+        "Anya is peeking at your screen~",
+        "Is it something fun?",
+        "Oh! Anya saw something interesting!",
+        "You spend a lot of time browsing, huh~",
+        "Anya wonders who made that website",
+        "Click click click~ so many links!",
+        "Anya learned something new just now!",
+        "Are you reading the news?",
+        "The internet is like a giant book!"
+      ]
+    },
+    "claudeBubbles": {
+      "thinking": [
+        "Claude is thinking...",
+        "Hmm, thinking hard~",
+        "Looks like figuring something out",
+        "Let Anya see..."
+      ],
+      "coding": [
+        "Writing code~",
+        "Looks so focused!",
+        "Type type type...",
+        "Anya is watching quietly"
+      ],
+      "running": [
+        "Running something...",
+        "Go go go!",
+        "What will happen~",
+        "So nervous!"
+      ],
+      "contextFile": [
+        "Working on {file}~",
+        "Focused on {file}...",
+        "Studying {file}"
+      ],
+      "contextTest": "Running tests... nervous!",
+      "contextBuild": "Building the project~",
+      "contextGitPush": "Pushing code!",
+      "contextGit": "Doing git stuff...",
+      "contextCommand": [
+        "Running {cmd}",
+        "Executing command..."
+      ],
+      "contextSearch": [
+        "Searching \"{pattern}\"...",
+        "Looking for {pattern}~"
+      ],
+      "contextAgent": [
+        "Sent a helper: {description}",
+        "Working on: {description}"
+      ]
+    },
+    "rareChainEnd": "...hehe, you saw that~"
+  },
+  "config": {
+    "schema": {
+      "user.name": "Your Name",
+      "desktopMonitor.overworkWarningHours": "Overwork Warning",
+      "desktopMonitor.overworkCriticalHours": "Critical Overwork Warning",
+      "desktopMonitor.lateNightEnabled": "Late Night Reminder",
+      "character.id": "Character ID",
+      "character.name": "Character Name",
+      "character.modelPath": "Model Path",
+      "character.systemVoice": "System Voice Name",
+      "character.promptFile": "Character Prompt Path",
+      "character.hideZzzPart": "Hide zzz Part",
+      "features.mute": "Mute Mode"
+    },
+    "groups": {
+      "character": "Character Settings",
+      "user": "Personal Settings",
+      "desktopMonitor": "Desktop Monitor",
+      "tts": "TTS Voice Synthesis",
+      "features": "Feature Toggles"
+    }
+  },
+  "tray": {
+    "profile": "{name}'s Profile",
+    "muteMode": "Mute Mode",
+    "features": "Feature Guide",
+    "restart": "Restart",
+    "settings": "Settings"
+  },
+  "main": {
+    "charNameDefault": "Anya",
+    "claudeComplete": [
+      "Awesome, {name} thinks it's done!",
+      "Task complete! {name} is so happy!",
+      "So amazing, it's finished!",
+      "Task complete! waku waku!"
+    ],
+    "claudeWaiting": [
+      "Claude is waiting for you!",
+      "Hey, Claude needs your input~",
+      "Claude stopped, it's your turn!",
+      "Claude is waiting for your reply!"
+    ],
+    "claudeError": [
+      "Oh no, something went wrong...",
+      "It's okay, it's okay, it can be fixed!",
+      "{name} believes in you, you can solve it!",
+      "Something broke, but don't worry!"
+    ],
+    "overwork": {
+      "title": "Overwork",
+      "critical": "You've been working for {hours} hours straight... shouldn't you take a break?",
+      "warning": "You've been working for {hours} hours, wanna take a break?"
+    },
+    "lateNight": {
+      "title": "Late Night",
+      "veryLate": "It's 3 AM... are you not going to sleep?",
+      "late": "Working this late... take care of yourself."
+    },
+    "chainNames": {
+      "dozing-off": "dozed off",
+      "stretching": "stretched",
+      "bored": "spaced out from boredom",
+      "humming": "hummed a song",
+      "curious": "looked around curiously",
+      "curious-observation": "looked around curiously",
+      "sleepy-drool": "got sleepy and drooled",
+      "active-affection": "got clingy",
+      "missing-you": "missed you",
+      "secret-sharing": "shared a secret",
+      "secret-dance": "did a secret dance",
+      "daydream": "was daydreaming",
+      "air-doodle": "drew in the air",
+      "focused-reading": "was reading intently",
+      "study-eureka": "had a eureka moment",
+      "study-fatigue": "took a study break"
+    },
+    "thinkingFallback": "{name} is thinking..."
+  },
+  "bubble": {
+    "defaultName": "Anya",
+    "label": {
+      "context": "👁️ Screen",
+      "rare": "⭐ Rare moment",
+      "anniversary": "✨ Special day"
+    }
+  },
+  "tts": {
+    "defaultName": "Anya"
+  },
+  "app": {
+    "defaultName": "Anya",
+    "welcome": [
+      "Yay! {name} is so happy to meet you! Waku waku!",
+      "{name} is ready! Let's have fun together~",
+      "Hello! {name} is here! Let's be friends!"
+    ],
+    "mood": {
+      "happy": "Anya is in such a good mood!",
+      "grumpy": "Anya is not feeling great..."
+    },
+    "contextMenu": {
+      "profile": "Profile",
+      "feedPeanut": "Feed Peanut"
+    }
+  },
+  "startup": {
+    "defaultName": "Anya",
+    "greeting": {
+      "morning": [
+        "Good morning! Today is going to be great!",
+        "Morning~ Did you sleep well?",
+        "Good morning! Anya is ready for the day!",
+        "Rise and shine! Anya is already up!",
+        "Morning! Let's make today awesome~",
+        "Good morning! Anya dreamed about peanuts!",
+        "A brand new day! waku waku!",
+        "Morning morning! Anya missed you!"
+      ],
+      "afternoon": [
+        "Good afternoon! Keep it up~",
+        "Afternoon! Working hard?",
+        "Hey! Hope your day is going well!",
+        "Good afternoon! Did you eat lunch?",
+        "Afternoon~ Anya is here to help!",
+        "Hey hey! How's the day going?",
+        "Good afternoon! Don't forget to stretch~",
+        "Afternoon! Anya brought good vibes!"
+      ],
+      "evening": [
+        "Good evening! Almost done for today?",
+        "Evening~ Don't push yourself too hard!",
+        "Hey! Getting late, take care of yourself!",
+        "Good evening! You worked hard today~",
+        "Evening! Time to slow down a little!",
+        "Hey~ Anya is here for the evening shift!",
+        "Good evening! Dinner time soon?",
+        "Evening! Anya thinks you deserve a break~"
+      ],
+      "lateNight": [
+        "It's so late... shouldn't you sleep?",
+        "Hey, it's really late... Anya is worried",
+        "Still up? Don't push yourself...",
+        "Anya can't believe you're still awake...",
+        "It's past midnight! Go to bed!",
+        "Anya is sleepy but staying up with you...",
+        "So late... please take care of yourself",
+        "The night owl is at it again, huh..."
+      ]
+    },
+    "firstLaunch": {
+      "welcome": "Yay! Nice to meet you! I'm {name}! waku waku!",
+      "tipClick": "Try clicking on {name}~ I'll react!",
+      "tipRightClick": "Right-click on {name} for a secret menu!",
+      "tipTray": "Look for {name}'s icon in your menu bar~ That's where the settings are!"
+    }
+  },
+  "holidays": {
+    "new_year": "Happy New Year! Anya hopes this year is full of peanuts and happiness!",
+    "valentine": "Happy Valentine's Day! Anya made you a card... in her imagination!",
+    "white_day": "It's White Day! Did anyone give you something nice?",
+    "labor_day": "Happy Labor Day! Even hard workers deserve a break~ Rest well today!",
+    "halloween": "Boo! Did Anya scare you? Happy Halloween!",
+    "christmas_eve": "It's Christmas Eve! Anya is so excited for tomorrow!",
+    "christmas": "Merry Christmas! Anya's present for you is... Anya! Ta-da!"
+  },
+  "season": {
+    "spring": [
+      "The flowers must be blooming outside~ Waku waku!",
+      "Spring air makes Anya want to run around!",
+      "Everything is growing and green~ Spring is so pretty!",
+      "Anya can almost smell the flowers from here~"
+    ],
+    "summer": [
+      "It's so hot... Anya wants ice cream...",
+      "Summer! Perfect for adventures!",
+      "The sun is so bright~ Anya needs sunglasses!",
+      "Watermelon weather! Anya wants some~"
+    ],
+    "autumn": [
+      "The leaves are changing colors~ So pretty!",
+      "Autumn makes Anya want warm peanut soup~",
+      "Cozy sweater weather! Anya loves autumn!",
+      "The air smells like fallen leaves~"
+    ],
+    "winter": [
+      "Brrr! Anya is cold! ...wait, Anya is digital. Still cold though!",
+      "Warm drinks weather~ Hot cocoa please!",
+      "Winter is for snuggling up and being cozy!",
+      "Anya wants to see snow!"
+    ]
+  }
+}

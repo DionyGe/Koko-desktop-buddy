@@ -29,10 +29,9 @@ const BROWSER_TITLE_SCRIPT = {
 };
 
 class DesktopMonitor extends EventEmitter {
-  constructor(memoryTracker) {
+  constructor() {
     super();
     this._timer = null;
-    this._memoryTracker = memoryTracker || null;
     this._currentScene = 'idle';
     this._currentApp = '';
     this._currentTitle = '';
@@ -108,13 +107,7 @@ class DesktopMonitor extends EventEmitter {
         this._lastOverworkEmit = 0;  // reset cooldown when work session ends
       }
 
-      // Record to behavioral memory
-      if (this._memoryTracker && frontApp) {
-        this._memoryTracker.recordAppUsage(frontApp, POLL_INTERVAL_MS);
-        this._memoryTracker.recordActiveHour();
-      }
-
-      // Always emit context-update (Context Brain needs every poll)
+      // Always emit context-update
       const contextData = {
         app: frontApp,
         title: windowTitle,
@@ -170,7 +163,7 @@ class DesktopMonitor extends EventEmitter {
         }
       }
 
-    } catch (err) {
+    } catch (_err) {
       // Silent — osascript may fail briefly during app switches
     }
   }

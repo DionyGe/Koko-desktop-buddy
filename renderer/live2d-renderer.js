@@ -1,6 +1,7 @@
 // Live2D renderer — character model with full expression + motion API
 // Uses PixiJS + pixi-live2d-display for smooth mesh animation with physics
 
+// eslint-disable-next-line no-unused-vars -- used as global from app.js
 class Live2DRenderer {
   constructor() {
     this.app = null;

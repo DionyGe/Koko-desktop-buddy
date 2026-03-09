@@ -1,5 +1,5 @@
 // Notification handler — maps notification types to expressions/particles/TTS
-// Handles discrete events from HTTP API, daily script, and context brain
+// Handles discrete events from HTTP API and Claude monitor
 
 class NotificationHandler {
   constructor(renderer, bubble, particles, tts, mood, scene) {
@@ -66,7 +66,7 @@ class NotificationHandler {
     if (mapping.bubble && data.text) {
       this._tts.setPriority(true);
       this._tts.speak(data.text).then(dur => {
-        this._bubble.show(data.text, Math.max(5000, dur * 1000));
+        this._bubble.show(data.text, Math.max(5000, dur * 1000), null, mapping.bubbleStyle || null);
         setTimeout(() => { this._tts.setPriority(false); }, Math.max(500, dur * 1000));
       }).catch(() => { this._tts.setPriority(false); });
     }
@@ -74,12 +74,12 @@ class NotificationHandler {
     // Mood adjustments based on event type
     if (type === 'claude_complete') {
       this._mood.adjust(+0.5);
+    } else if (type === 'claude_waiting') {
+      this._mood.adjust(+0.2);
     } else if (type === 'claude_error') {
       this._mood.adjust(-0.3);
-    } else if (['complete', 'task_complete', 'all_complete'].includes(type)) {
+    } else if (type === 'complete') {
       this._mood.adjust(+1);
-    } else if (type === 'level_up' || type === 'milestone') {
-      this._mood.adjust(+2);
     } else if (['error', 'failure', 'warning'].includes(type)) {
       this._mood.adjust(-1);
     } else if (['overwork', 'late_night'].includes(type)) {
@@ -87,17 +87,11 @@ class NotificationHandler {
     }
 
     // Particle effects for notifications
-    if (type === 'all_complete') {
-      this._particles.emit('confetti');
-      this._particles.emit('stars');
-    } else if (['complete', 'task_complete', 'mission_start'].includes(type)) {
+    if (type === 'complete') {
       this._particles.emit('stars');
     } else if (type === 'claude_complete') {
       this._particles.emit('confetti');
       this._particles.emit('stars');
-    } else if (type === 'level_up' || type === 'milestone') {
-      this._particles.emit('confetti');
-      this._particles.emit('hearts');
     } else if (['error', 'warning', 'permission'].includes(type)) {
       this._particles.emit('angry');
     } else if (type === 'failure') {
@@ -114,9 +108,6 @@ class NotificationHandler {
 
 NotificationHandler.NOTIFY_MAP = {
   complete:             { expr: 'star', bubble: true },
-  task_complete:        { expr: 'waku', bubble: true },
-  all_complete:         { expr: 'peanut', bubble: true, motion: 'Scene2', idleDelay: 13000 },
-  mission_start:        { expr: 'waku', bubble: true },
   question:             { expr: 'surprise', bubble: true },
   error:                { expr: ['shock', 'surprise'], bubble: true },
   permission:           { expr: 'surprise', bubble: true },
@@ -124,27 +115,17 @@ NotificationHandler.NOTIFY_MAP = {
   failure:              { expr: ['cry', 'bigcry'], bubble: true },
   speechless:           { expr: 'speechless', bubble: true },
   costume:              { expr: 'costume', bubble: true, motion: 'Scene1', idleDelay: 5000 },
-  nudge:                { expr: 'gesture', bubble: true },
-  evening:              { expr: 'grin', bubble: true },
   overwork:             { expr: 'cry', bubble: true },
   late_night:           { expr: 'speechless', bubble: true },
-  context_entertainment: { expr: 'waku', bubble: true },
-  context_struggling:   { expr: 'surprise', bubble: true },
-  context_self_aware:   { expr: 'surprise', bubble: true },
-  context_music:        { expr: 'grin', bubble: true },
-  context_transition:   { expr: 'gesture', bubble: true },
-  context_late_night:   { expr: 'smalleye', bubble: true },
+  context_entertainment: { expr: 'waku', bubble: true, bubbleStyle: 'context' },
+  context_struggling:   { expr: 'surprise', bubble: true, bubbleStyle: 'context' },
+  context_self_aware:   { expr: 'surprise', bubble: true, bubbleStyle: 'context' },
+  context_music:        { expr: 'grin', bubble: true, bubbleStyle: 'context' },
   reminder:             { expr: 'grin', bubble: true },
   idle:                 { expr: 'gesture', bubble: true },
-  health_morning:       { expr: 'waku', bubble: true },
-  health_meal:          { expr: 'grin', bubble: true },
-  health_micro:         { expr: 'gesture', bubble: true },
-  health_evening:       { expr: 'grin', bubble: true },
   claude_complete:      { expr: 'waku', bubble: true },
+  claude_waiting:       { expr: 'surprise', bubble: true },
   claude_error:         { expr: 'cry', bubble: true },
-  level_up:             { expr: 'star', bubble: true, motion: 'Scene1', idleDelay: 5000 },
-  milestone:            { expr: 'waku', bubble: true, motion: 'Scene1', idleDelay: 5000 },
-  migration:            { expr: 'star', bubble: true },
 };
 
 NotificationHandler.FALLBACK = { expr: 'grin', bubble: true };

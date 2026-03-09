@@ -90,6 +90,62 @@ html, body {
   letter-spacing: 0.3px;
 }
 
+/* === Styled Bubbles (memory / personality / evolved / rare / context) === */
+.bubble-memory {
+  border-left: 2.5px solid #b8a9c9;
+}
+
+.bubble-evolved {
+  border-left: 2.5px solid #e8b4b8;
+}
+
+.bubble-personality {
+  border-left: 2.5px solid #f0c090;
+}
+
+.bubble-context {
+  border-left: 2.5px solid #8bb8d0;
+}
+
+.bubble-rare {
+  border-left: 2.5px solid #c9b8e0;
+  background: rgba(255, 255, 255, 0.97);
+}
+
+.bubble-anniversary {
+  border-left: 2.5px solid #d4a843;
+  background: rgba(255, 252, 240, 0.97);
+}
+
+/* Bubble label — small tag at top showing source type */
+.bubble-label {
+  font-size: 9px;
+  color: #aaa;
+  margin-bottom: 2px;
+  letter-spacing: 0.3px;
+  line-height: 1;
+}
+
+/* === Soul Glow (ambient indicator under character) === */
+#soul-glow {
+  position: absolute;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 80px;
+  height: 24px;
+  border-radius: 50%;
+  filter: blur(16px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 1.5s ease, background 2s ease, width 2s ease;
+  z-index: 1;
+}
+
+#soul-glow.active {
+  opacity: 0.35;
+}
+
 /* === Chat Panel === */
 #chat-panel {
   position: absolute;
@@ -191,6 +247,7 @@ html, body {
   color: #333;
   margin-right: auto;
   border-bottom-left-radius: 4px;
+  white-space: pre-line;
 }
 
 /* Chat input row */
@@ -253,6 +310,68 @@ html, body {
 @keyframes mic-pulse {
   0%, 100% { box-shadow: 0 0 0 0 rgba(224, 85, 101, 0.4); }
   50% { box-shadow: 0 0 0 6px rgba(224, 85, 101, 0); }
+}
+
+/* === Context Menu (right-click on character) === */
+#context-menu {
+  position: absolute;
+  z-index: 50;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: 12px;
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.12);
+  padding: 4px 0;
+  min-width: 120px;
+  opacity: 0;
+  transform: scale(0.92);
+  pointer-events: none;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+}
+
+#context-menu.visible {
+  opacity: 1;
+  transform: scale(1);
+  pointer-events: auto;
+}
+
+.ctx-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  font-size: 13px;
+  color: #2d2d2d;
+  cursor: pointer;
+  transition: background 0.12s;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.ctx-item:first-child {
+  border-radius: 10px 10px 0 0;
+}
+
+.ctx-item:last-child {
+  border-radius: 0 0 10px 10px;
+}
+
+.ctx-item:hover:not(.ctx-disabled) {
+  background: rgba(232, 132, 142, 0.12);
+  color: #e8848e;
+}
+
+.ctx-disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.ctx-icon {
+  font-size: 15px;
+  width: 18px;
+  text-align: center;
+  flex-shrink: 0;
 }
 
 .hidden { display: none !important; }

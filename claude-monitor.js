@@ -1,24 +1,7 @@
 // Claude Code work state monitor — receives HTTP hook events and derives Aniya behavior state
-// States: idle, thinking, coding, running, error, complete (transient)
+// States: idle, working, error, complete (transient), waiting (transient)
 
 const { EventEmitter } = require('events');
-
-// Map hook_event_name + tool_name → state
-const TOOL_STATE_MAP = {
-  // Thinking tools
-  Grep: 'thinking',
-  Glob: 'thinking',
-  WebSearch: 'thinking',
-  WebFetch: 'thinking',
-  Agent: 'thinking',
-  // Coding tools
-  Edit: 'coding',
-  Write: 'coding',
-  Read: 'coding',
-  NotebookEdit: 'coding',
-  // Running tools
-  Bash: 'running',
-};
 
 class ClaudeMonitor extends EventEmitter {
   constructor() {
@@ -35,6 +18,9 @@ class ClaudeMonitor extends EventEmitter {
     this._ERROR_REVERT_MS = 30000;
     this._COMPLETE_TO_IDLE_MS = 15000;
     this._IDLE_TIMEOUT_MS = 300000; // 5 min
+
+    this._sessionStartTime = 0; // when Claude started working (idle → active)
+    this._lastContext = null; // latest work context extracted from tool_input
   }
 
   getStatus() {
@@ -50,6 +36,10 @@ class ClaudeMonitor extends EventEmitter {
 
     this._lastEventTime = Date.now();
     this._resetIdleTimeout();
+
+    // Extract work context from tool_input
+    const context = this._extractContext(toolName, hookData.tool_input);
+    if (context) this._lastContext = context;
 
     // Clear pending debounce — latest event wins
     clearTimeout(this._debounceTimer);
@@ -89,8 +79,8 @@ class ClaudeMonitor extends EventEmitter {
     // Immediate idle
     if (eventName === 'SessionEnd') return 'idle';
 
-    // Session/prompt start → thinking
-    if (eventName === 'SessionStart' || eventName === 'UserPromptSubmit') return 'thinking';
+    // Session/prompt start → working
+    if (eventName === 'SessionStart' || eventName === 'UserPromptSubmit') return 'working';
 
     // Stop → complete
     if (eventName === 'Stop') return 'complete';
@@ -98,9 +88,9 @@ class ClaudeMonitor extends EventEmitter {
     // Tool failure → error
     if (eventName === 'PostToolUseFailure') return 'error';
 
-    // PreToolUse — derive from tool name
+    // PreToolUse — all tools map to working
     if (eventName === 'PreToolUse' && toolName) {
-      return TOOL_STATE_MAP[toolName] || 'thinking';
+      return 'working';
     }
 
     // PostToolUse — keep current state (tool completed, wait for next event)
@@ -119,7 +109,55 @@ class ClaudeMonitor extends EventEmitter {
     if (old !== 'error') this._prevStatus = old;
     this._status = newStatus;
 
-    this.emit('claude-status-changed', { status: newStatus, old });
+    // Track session start: idle → active
+    if (old === 'idle' && newStatus !== 'idle') {
+      this._sessionStartTime = Date.now();
+    }
+
+    const eventData = { status: newStatus, old, context: this._lastContext };
+
+    // Include session duration on complete/waiting/error so consumers can gate notifications
+    if ((newStatus === 'complete' || newStatus === 'waiting' || newStatus === 'error') && this._sessionStartTime > 0) {
+      eventData.sessionDuration = Date.now() - this._sessionStartTime;
+    }
+
+    this.emit('claude-status-changed', eventData);
+
+    // Reset session timer when returning to idle
+    if (newStatus === 'idle') {
+      this._sessionStartTime = 0;
+    }
+  }
+
+  _extractContext(toolName, toolInput) {
+    if (!toolInput || !toolName) return null;
+    switch (toolName) {
+      case 'Edit':
+      case 'Write':
+      case 'Read': {
+        const fp = toolInput.file_path || '';
+        if (!fp) return null;
+        return { type: 'file', file: fp.split('/').pop() };
+      }
+      case 'Bash': {
+        const cmd = (toolInput.command || '').trim();
+        if (!cmd) return null;
+        return { type: 'command', command: cmd.split('&&')[0].split('|')[0].trim().slice(0, 60) };
+      }
+      case 'Grep':
+      case 'Glob': {
+        const pat = toolInput.pattern || '';
+        if (!pat) return null;
+        return { type: 'search', pattern: pat.slice(0, 40) };
+      }
+      case 'Agent': {
+        const desc = toolInput.description || '';
+        if (!desc) return null;
+        return { type: 'agent', description: desc.slice(0, 40) };
+      }
+      default:
+        return null;
+    }
   }
 
   _handleError() {
@@ -139,11 +177,16 @@ class ClaudeMonitor extends EventEmitter {
   _handleComplete() {
     this._clearErrorRevert();
     this._clearCompleteTimer();
-    this._setStatus('complete');
+
+    // Long session (>=30s) → complete (real task finished)
+    // Short session (<30s) → waiting (Claude stopped, needs user input)
+    const duration = this._sessionStartTime > 0 ? Date.now() - this._sessionStartTime : 0;
+    const status = duration >= 30000 ? 'complete' : 'waiting';
+    this._setStatus(status);
 
     // Transition to idle after 15s
     this._completeTimer = setTimeout(() => {
-      if (this._status === 'complete') {
+      if (this._status === 'complete' || this._status === 'waiting') {
         this._setStatus('idle');
       }
     }, this._COMPLETE_TO_IDLE_MS);

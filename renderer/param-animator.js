@@ -2,6 +2,7 @@
 // Drives parameters like head angle, eye position, blush etc. with easing & composition.
 // Designed to coexist with pixi-live2d-display's autoInteract (mouse follow).
 
+// eslint-disable-next-line no-unused-vars -- used as global from app.js
 class ParamAnimator {
   constructor(model) {
     this._model = model;
@@ -12,6 +13,10 @@ class ParamAnimator {
 
     // Active loops: Map<paramId, loopState>
     this._loops = new Map();
+
+    // Overrides: Map<paramId, number|function> — written every frame after animations
+    // Used by Soul Engine activity layer to hold posture params during studying etc.
+    this._overrides = new Map();
 
     // Pause state — when true, update() writes nothing
     this._paused = false;
@@ -99,6 +104,22 @@ class ParamAnimator {
     }
     this._animations.clear();
     this._loops.clear();
+    this._overrides.clear();
+  }
+
+  // --- Overrides: persistent param values that write every frame ---
+  // These override both animations and Idle motion values.
+
+  setOverride(paramId, valueOrFn) {
+    this._overrides.set(paramId, valueOrFn);
+  }
+
+  clearOverride(paramId) {
+    this._overrides.delete(paramId);
+  }
+
+  clearAllOverrides() {
+    this._overrides.clear();
   }
 
   // --- Priority control (autoInteract coexistence) ---
@@ -178,6 +199,12 @@ class ParamAnimator {
       if (!this._isBlocked(paramId)) {
         this._setParamValue(paramId, value);
       }
+    }
+
+    // Apply overrides last — these win over everything (Idle motion + animations)
+    for (const [paramId, valueOrFn] of this._overrides) {
+      const value = typeof valueOrFn === 'function' ? valueOrFn() : valueOrFn;
+      this._setParamValue(paramId, value);
     }
   }
 

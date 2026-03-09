@@ -10,7 +10,7 @@ const path = require('path');
 const { config } = require('./config-manager');
 
 const FISH_API_URL = 'https://api.fish.audio/v1/tts';
-const FISH_MODEL_ID_FALLBACK = ''; // Set character.fishVoiceId in config
+const FISH_MODEL_ID_FALLBACK = ''; // Set character.fishVoiceId in config, or leave empty for system voice
 const TTS_MAX_CHARS = 100; // Max chars sent to TTS — prevents model repetition loops
 
 // Preprocess text to prevent Fish Audio TTS model from getting stuck in repetition loops.
@@ -114,6 +114,12 @@ function init() {
       return systemTTSSpeak(processedText);
     }
 
+    const voiceId = config.get('character.fishVoiceId', '') || FISH_MODEL_ID_FALLBACK;
+    if (!voiceId) {
+      console.warn('[TTS] Fish Audio key set but no voice ID configured (character.fishVoiceId). Using system TTS.');
+      return systemTTSSpeak(processedText);
+    }
+
     // Abort any in-flight Fish Audio TTS request
     if (currentAbort) {
       currentAbort.abort();
@@ -134,10 +140,13 @@ function init() {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          reference_id: config.get('character.fishVoiceId', '') || FISH_MODEL_ID_FALLBACK,
+          reference_id: voiceId,
           text: processedText,
           format: 'mp3',
           mp3_bitrate: 128,
+          temperature: config.get('tts.temperature', 0.2),
+          top_p: config.get('tts.topP', 0.5),
+          latency: 'normal',
         }),
         signal: abort.signal,
       });

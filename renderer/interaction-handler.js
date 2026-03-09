@@ -10,7 +10,6 @@ class InteractionHandler {
     this._scene = scene;
     this._bubble = bubble;
     this._paramAnimator = paramAnimator || null;
-    this._discovery = null;
 
     // Click state
     this._clickCount = 0;
@@ -21,16 +20,14 @@ class InteractionHandler {
     this._lastDoubleClickIdx = -1;
     this._lastRapidClickIdx = -1;
 
+    // Peanut interaction cooldown
+    this._peanutCooldown = false;
+
     // Long-press head pat state
     this._longPressTimer = null;
     this._longPressActive = false;
     this._longPressOngoingTimer = null;
     this._longPressResetSleep = null;
-  }
-
-  // Inject discovery system (called from app.js after DiscoverySystem is loaded)
-  setDiscovery(discovery) {
-    this._discovery = discovery;
   }
 
   // Inject ParamAnimator (called from app.js after model loads)
@@ -47,7 +44,7 @@ class InteractionHandler {
       this._renderer.wake();
       this._renderer.setExpression('surprise');
       this._renderer.squish('soft');
-      this._tts.speakWithCooldown('哈啊...阿尼亚醒了...');
+      this._tts.speakWithCooldown(i18n.t('interaction.wake'));
       clearTimeout(this._clickReturnTimer);
       this._clickReturnTimer = setTimeout(() => {
         this._scene.startSceneCycle(this._scene.currentScene);
@@ -69,8 +66,8 @@ class InteractionHandler {
         this._renderer.squish('soft');
         const isPeanut = this._renderer.currentExpression === 'peanut';
         const p = window._charProfile || {};
-        const text = isPeanut ? (p.costumeWearingText || '这个造型好可爱呀～') : '这套衣服好可爱！';
-        const btnLabel = isPeanut ? (p.costumeRemoveButton || '换回来吧') : '换回来吧';
+        const text = isPeanut ? (p.costumeWearingText || i18n.t('interaction.costume.wearingText')) : i18n.t('interaction.costume.wearingTextDefault');
+        const btnLabel = isPeanut ? (p.costumeRemoveButton || i18n.t('interaction.costume.removeButton')) : i18n.t('interaction.costume.removeButton');
 
         if (window.aniya) window.aniya.setMousePassthrough(false);
 
@@ -79,7 +76,7 @@ class InteractionHandler {
           this._renderer.exitCostume();
           this._renderer.setExpression('grin');
           this._renderer.squish('medium');
-          this._tts.speakWithCooldown('诶——人家还想多穿一会儿嘛...');
+          this._tts.speakWithCooldown(i18n.t('interaction.costume.removeReaction'));
           this._mood.adjust(+0.5);
 
           clearTimeout(this._clickReturnTimer);
@@ -106,17 +103,9 @@ class InteractionHandler {
       this._clickCount = 0;
       this._rapidClickTimes = [];
 
-      if (this._discovery && this._discovery.isFirstTime('rapidClick')) {
-        this._discovery.markDiscovered('rapidClick');
-        this._applyDiscoveryReaction('rapidClick');
-        resetSleepTimer();
-        return;
-      }
-
       const { idx, reaction } = this._pickReaction(InteractionHandler.RAPID_CLICK, this._lastRapidClickIdx);
       this._lastRapidClickIdx = idx;
       this._applyReaction(reaction, -1);
-      if (window.aniya) window.aniya.reportInteractionXp('rapidClick');
       resetSleepTimer();
       return;
     }
@@ -130,26 +119,24 @@ class InteractionHandler {
         const { idx, reaction } = this._pickReaction(pool, this._lastClickIdx);
         this._lastClickIdx = idx;
         this._applyReaction(reaction, +0.5);
-        if (window.aniya) window.aniya.reportInteractionXp('click');
         this._clickCount = 0;
       }, 300);
     } else if (this._clickCount >= 2) {
-      // Double click → excited/shy reaction (or first-time discovery)
+      // Double click → excited/shy reaction
       clearTimeout(this._clickTimer);
       this._rapidClickTimes = []; // reset rapid-click window to prevent post-double-click rapid trigger
 
-      if (this._discovery && this._discovery.isFirstTime('doubleClick')) {
-        this._discovery.markDiscovered('doubleClick');
-        this._applyDiscoveryReaction('doubleClick');
+      // 20% chance: peanut interaction when idle + positive mood + not on cooldown
+      const curScene = this._scene.currentScene;
+      if (curScene === 'idle' && this._mood.value > 0 && !this._peanutCooldown && Math.random() < 0.2) {
         this._clickCount = 0;
-        resetSleepTimer();
+        this._peanutInteraction(resetSleepTimer);
         return;
       }
 
       const { idx, reaction } = this._pickReaction(InteractionHandler.DOUBLE_CLICK, this._lastDoubleClickIdx);
       this._lastDoubleClickIdx = idx;
       this._applyReaction(reaction, +1.5);
-      if (window.aniya) window.aniya.reportInteractionXp('doubleClick');
       this._clickCount = 0;
     }
 
@@ -157,13 +144,6 @@ class InteractionHandler {
   }
 
   handleDragStart(resetSleepTimer) {
-    if (this._discovery && this._discovery.isFirstTime('drag')) {
-      this._discovery.markDiscovered('drag');
-      this._applyDiscoveryReaction('drag');
-      resetSleepTimer();
-      return;
-    }
-
     const r = InteractionHandler.DRAG_START[Math.floor(Math.random() * InteractionHandler.DRAG_START.length)];
     this._renderer.setExpression(r.expr);
     this._renderer.squish('hard');
@@ -192,14 +172,6 @@ class InteractionHandler {
       this._scene.startSceneCycle(this._scene.currentScene);
     }, 4000);
     resetSleepTimer();
-  }
-
-  // Handle right-click first-time discovery (called from app.js contextmenu handler)
-  handleRightClickDiscovery() {
-    if (!this._discovery || !this._discovery.isFirstTime('rightClick')) return false;
-    this._discovery.markDiscovered('rightClick');
-    this._applyDiscoveryReaction('rightClick');
-    return true;
   }
 
   // --- Long-press head pat ---
@@ -242,12 +214,6 @@ class InteractionHandler {
    */
   _enterLongPress() {
     this._longPressActive = true;
-
-    // First-time discovery check
-    if (this._discovery && this._discovery.isFirstTime('longPress')) {
-      this._discovery.markDiscovered('longPress');
-      // Still enter long-press mode but with discovery reaction on release
-    }
 
     // Expression: half-closed eyes, enjoying
     this._renderer.setExpression('smalleye');
@@ -292,7 +258,6 @@ class InteractionHandler {
 
     // Mood boost + XP
     this._mood.adjust(+1.5);
-    if (window.aniya) window.aniya.reportInteractionXp('longPress');
 
     // Param animations: reset head tilt, slow blush fade
     if (this._paramAnimator) {
@@ -340,44 +305,46 @@ class InteractionHandler {
     }
   }
 
-  // Play a first-time discovery reaction with amplified two-phase sequence
-  _applyDiscoveryReaction(type) {
-    const def = DiscoverySystem.REACTIONS[type];
-    if (!def) return;
+  // Peanut feeding interaction — plays eating animation
+  // Public: called from context menu; private: called from double-click random trigger
+  feedPeanut(resetSleepTimer) {
+    this._peanutInteraction(resetSleepTimer);
+  }
 
-    // Phase 1: initial surprise
-    this._renderer.setExpression(def.expr);
+  _peanutInteraction(resetSleepTimer) {
+    this._peanutCooldown = true;
+    setTimeout(() => { this._peanutCooldown = false; }, 30 * 60 * 1000); // 30min cooldown
+
+    // Phase 1: Excited surprise
+    this._renderer.setExpression('surprise');
     this._renderer.squish('hard');
-    if (def.text) {
-      this._bubble.show(def.text, 3000);
-      this._tts.speakWithCooldown(def.text);
-    }
-    if (def.particles) this._particles.emit(def.particles);
-    this._mood.adjust(def.moodDelta || +1.0);
+    const offerText = i18n.t('interaction.peanut.offer');
+    this._bubble.show(offerText, 2500);
+    this._tts.speakWithCooldown(offerText);
+    this._mood.adjust(+1);
 
-    // Phase 2: follow-up reaction
-    if (def.followUp) {
-      clearTimeout(this._clickReturnTimer);
-      setTimeout(() => {
-        if (def.followUp.expr) this._renderer.setExpression(def.followUp.expr);
-        if (def.followUp.text) {
-          this._bubble.show(def.followUp.text, 3000);
-          this._tts.speakWithCooldown(def.followUp.text);
-        }
-        if (def.followUp.particles) this._particles.emit(def.followUp.particles);
-        this._renderer.squish('medium');
+    // Phase 2: Eat peanuts (after 2.5s)
+    setTimeout(() => {
+      this._renderer.setExpression('peanut');
+      this._renderer.playMotion('Scene2', 0, 12000);
+    }, 2500);
 
-        // Return to scene cycle after follow-up
-        this._clickReturnTimer = setTimeout(() => {
-          this._scene.startSceneCycle(this._scene.currentScene);
-        }, 4000);
-      }, def.followUp.delay || 1500);
-    } else {
+    // Phase 3: Happy reaction (after eating ~14s)
+    setTimeout(() => {
+      const happyText = i18n.t('interaction.peanut.happy');
+      this._renderer.setExpression('star');
+      this._renderer.squish('medium');
+      this._bubble.show(happyText, 4000);
+      this._tts.speakWithCooldown(happyText);
+      this._particles.emit('stars');
+      this._mood.adjust(+1);
       clearTimeout(this._clickReturnTimer);
       this._clickReturnTimer = setTimeout(() => {
         this._scene.startSceneCycle(this._scene.currentScene);
-      }, 4000);
-    }
+      }, 5000);
+    }, 14500);
+
+    resetSleepTimer();
   }
 
   _applyReaction(reaction, moodDelta) {
@@ -411,90 +378,90 @@ class InteractionHandler {
 // Single click reactions (mood-aware pools)
 InteractionHandler.CLICK = {
   neutral: [
-    { expr: 'surprise', text: '哇，突然摸人家干嘛' },
-    { expr: 'surprise', text: '嗯？怎么了？' },
-    { expr: 'gesture', text: '在叫阿尼亚吗～' },
-    { expr: 'smalleye', text: '嘿嘿' },
-    { expr: 'grin', text: '干嘛啦～' },
-    { expr: 'waku', text: '嗯嗯！阿尼亚在！' },
-    { expr: 'surprise', text: '啊，被摸到了' },
-    { expr: 'grin', text: '嘻嘻，怎么啦' },
+    { expr: 'surprise' },
+    { expr: 'surprise' },
+    { expr: 'gesture' },
+    { expr: 'smalleye' },
+    { expr: 'grin' },
+    { expr: 'waku' },
+    { expr: 'surprise' },
+    { expr: 'grin' },
   ],
   happy: [
-    { expr: 'waku', text: '好激动！再摸摸～', particles: 'stars' },
-    { expr: 'star', text: '最喜欢你了！', particles: 'hearts' },
-    { expr: 'grin', text: '嘻嘻，好舒服' },
-    { expr: 'gesture', text: '还要还要～' },
-    { expr: 'smalleye', text: '唔，不要停' },
-    { expr: 'waku', text: '阿尼亚今天心情超好！', particles: 'stars' },
-    { expr: 'star', text: '有你在真好～', particles: 'hearts' },
+    { expr: 'waku', particles: 'stars' },
+    { expr: 'star', particles: 'hearts' },
+    { expr: 'grin' },
+    { expr: 'gesture' },
+    { expr: 'smalleye' },
+    { expr: 'waku', particles: 'stars' },
+    { expr: 'star', particles: 'hearts' },
   ],
   grumpy: [
-    { expr: 'speechless', text: '现在不想理你' },
-    { expr: 'angry', text: '哼，不要碰我', particles: 'angry' },
-    { expr: 'cry', text: '人家心情不好嘛' },
-    { expr: 'gesture', text: '做什么啦' },
-    { expr: 'smalleye', text: '嗯' },
+    { expr: 'speechless' },
+    { expr: 'angry', particles: 'angry' },
+    { expr: 'cry' },
+    { expr: 'gesture' },
+    { expr: 'smalleye' },
   ],
   sleepy: [
-    { expr: 'smalleye', text: '哈啊，困了，别闹了' },
-    { expr: 'speechless', text: '都这么晚了，你也该睡了' },
-    { expr: 'grin', text: '哈啊，你还不睡？' },
+    { expr: 'smalleye' },
+    { expr: 'speechless' },
+    { expr: 'grin' },
   ],
 };
 
 InteractionHandler.DOUBLE_CLICK = [
-  { expr: 'star', text: '好激动！超开心！', particles: 'hearts' },
-  { expr: 'waku', text: '哇，你好热情呀！', particles: 'stars' },
-  { expr: 'grin', text: '嘿嘿，人家会害羞的', particles: 'hearts' },
-  { expr: 'surprise', text: '啊，阿尼亚心跳加速了', particles: 'hearts' },
-  { expr: 'star', text: '最喜欢这样了！', particles: 'confetti' },
-  { expr: 'costume', text: '当当！看阿尼亚变身！', particles: 'stars', motion: 'Scene1', idleDelay: 5000 },
-  { expr: 'waku', text: '你是不是喜欢阿尼亚！', particles: 'hearts' },
-  { expr: 'grin', text: '被摸了两下，嘻嘻', particles: 'hearts' },
+  { expr: 'star', particles: 'hearts' },
+  { expr: 'waku', particles: 'stars' },
+  { expr: 'grin', particles: 'hearts' },
+  { expr: 'surprise', particles: 'hearts' },
+  { expr: 'star', particles: 'confetti' },
+  { expr: 'costume', particles: 'stars', motion: 'Scene1', idleDelay: 5000 },
+  { expr: 'waku', particles: 'hearts' },
+  { expr: 'grin', particles: 'hearts' },
 ];
 
 InteractionHandler.RAPID_CLICK = [
-  { expr: 'angry', text: '够了够了！别戳了！', particles: 'angry' },
-  { expr: 'cry', text: '呜呜，你欺负阿尼亚', particles: 'tears' },
-  { expr: 'shock', text: '哇，你手速好快', particles: 'angry' },
-  { expr: 'speechless', text: '你是不是太无聊了' },
-  { expr: 'bigcry', text: '不要一直戳阿尼亚啦！', particles: 'tears', motion: 'Scene3' },
+  { expr: 'angry', particles: 'angry' },
+  { expr: 'cry', particles: 'tears' },
+  { expr: 'shock', particles: 'angry' },
+  { expr: 'speechless' },
+  { expr: 'bigcry', particles: 'tears', motion: 'Scene3' },
 ];
 
 InteractionHandler.DRAG_START = [
-  { expr: 'surprise', text: '啊，你要带阿尼亚去哪？' },
-  { expr: 'shock', text: '哇哇哇！抓稳了！' },
-  { expr: 'waku', text: '出发！' },
-  { expr: 'surprise', text: '等等等等！' },
+  { expr: 'surprise', text: i18n.t('interaction.dragStart.0') },
+  { expr: 'shock', text: i18n.t('interaction.dragStart.1') },
+  { expr: 'waku', text: i18n.t('interaction.dragStart.2') },
+  { expr: 'surprise', text: i18n.t('interaction.dragStart.3') },
 ];
 
 InteractionHandler.DRAG_DROP_GENTLE = [
-  { expr: 'grin', text: '这里不错嘛～' },
-  { expr: 'surprise', text: '呼，到了吗？' },
-  { expr: 'smalleye', text: '嗯，这里也行' },
-  { expr: 'gesture', text: '到站啦？' },
+  { expr: 'grin', text: i18n.t('interaction.dragDropGentle.0') },
+  { expr: 'surprise', text: i18n.t('interaction.dragDropGentle.1') },
+  { expr: 'smalleye', text: i18n.t('interaction.dragDropGentle.2') },
+  { expr: 'gesture', text: i18n.t('interaction.dragDropGentle.3') },
 ];
 
 InteractionHandler.DRAG_DROP_ROUGH = [
-  { expr: 'angry', text: '头好晕！你能不能温柔点！' },
-  { expr: 'speechless', text: '你是不是把阿尼亚当球扔' },
-  { expr: 'shock', text: '呜，眼冒金星了' },
-  { expr: 'cry', text: '好晕，你太粗暴了啦' },
+  { expr: 'angry', text: i18n.t('interaction.dragDropRough.0') },
+  { expr: 'speechless', text: i18n.t('interaction.dragDropRough.1') },
+  { expr: 'shock', text: i18n.t('interaction.dragDropRough.2') },
+  { expr: 'cry', text: i18n.t('interaction.dragDropRough.3') },
 ];
 
 // Long-press head pat — ongoing bubbles (shown periodically while held)
 InteractionHandler.LONG_PRESS_ONGOING = [
-  { bubble: '嗯...', probability: 0.3 },
-  { bubble: '还要...', probability: 0.2 },
-  { bubble: '好舒服呀...', probability: 0.2 },
-  { bubble: '...zzz', probability: 0.1 },
+  { bubble: i18n.t('interaction.longPress.ongoing.0'), probability: 0.3 },
+  { bubble: i18n.t('interaction.longPress.ongoing.1'), probability: 0.2 },
+  { bubble: i18n.t('interaction.longPress.ongoing.2'), probability: 0.2 },
+  { bubble: i18n.t('interaction.longPress.ongoing.3'), probability: 0.1 },
 ];
 
 // Long-press head pat — release reactions (when user lifts mouse)
 InteractionHandler.LONG_PRESS_RELEASE = [
-  { expr: 'grin', text: '嘿嘿，还想要更多嘛', particles: null },
-  { expr: 'waku', text: '谢谢你呀！', particles: 'hearts' },
-  { expr: 'smalleye', text: '嗯，好舒服呢', particles: null },
-  { expr: 'grin', text: '下次还要摸阿尼亚哦', particles: 'hearts' },
+  { expr: 'grin', text: i18n.t('interaction.longPress.release.0'), particles: null },
+  { expr: 'waku', text: i18n.t('interaction.longPress.release.1'), particles: 'hearts' },
+  { expr: 'smalleye', text: i18n.t('interaction.longPress.release.2'), particles: null },
+  { expr: 'grin', text: i18n.t('interaction.longPress.release.3'), particles: 'hearts' },
 ];

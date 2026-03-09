@@ -1,6 +1,7 @@
 // TTS audio playback manager
 // Handles Fish Audio TTS via IPC, priority protection, and cooldown
 
+// eslint-disable-next-line no-unused-vars -- used as global from app.js
 class TTSManager {
   constructor() {
     this._currentAudio = null;
@@ -27,9 +28,10 @@ class TTSManager {
   async speak(text) {
     if (!window.aniya || !window.aniya.speak) return 0;
     // Replace character name for TTS pronunciation
-    const charName = window._characterName || '阿尼亚';
-    if (charName !== '阿尼亚' && charName !== '阿尼娅') {
-      text = text.replace(/阿尼亚|阿尼娅/g, charName);
+    const defaultName = i18n.t('tts.defaultName');
+    const charName = window._characterName || defaultName;
+    if (charName !== defaultName) {
+      text = text.replace(new RegExp(defaultName, 'g'), charName);
     }
     const gen = ++this._generation;
     this._stopCurrent();

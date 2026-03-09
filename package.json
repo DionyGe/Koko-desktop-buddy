@@ -1,11 +1,19 @@
 {
   "name": "aniya-companion",
   "version": "0.4.0",
-  "description": "Aniya Desktop Companion - your desktop buddy from Spy x Family",
+  "description": "A Live2D desktop companion for Claude Code — monitors work status, announces via TTS",
   "main": "main.js",
-  "private": true,
   "scripts": {
-    "start": "electron ."
+    "start": "electron .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "build": "electron-builder --mac",
+    "build:all": "electron-builder --mac",
+    "build:dir": "electron-builder --mac --dir",
+    "lint": "eslint *.js renderer/ test/",
+    "lint:fix": "eslint *.js renderer/ test/ --fix",
+    "format": "prettier --write \"*.js\" \"renderer/**/*.js\" \"test/**/*.js\"",
+    "format:check": "prettier --check \"*.js\" \"renderer/**/*.js\" \"test/**/*.js\""
   },
   "engines": {
     "node": ">=18.0.0"
@@ -18,8 +26,85 @@
   ],
   "author": "Diony",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/DionyGe/aniya-companion.git"
+  },
+  "homepage": "https://github.com/DionyGe/aniya-companion#readme",
+  "bugs": {
+    "url": "https://github.com/DionyGe/aniya-companion/issues"
+  },
+  "build": {
+    "appId": "com.diony.aniya-companion",
+    "productName": "Aniya Companion",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "server.js",
+      "preload.js",
+      "tray-icon.js",
+      "config-manager.js",
+      "tts.js",
+      "desktop-monitor.js",
+      "claude-monitor.js",
+      "claude-integration.js",
+      "mcp-server.js",
+      "data-paths.js",
+      "i18n/",
+      "ipc/",
+      "renderer/",
+      "vendor/",
+      "assets/",
+      "prompts/",
+      "characters/",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.entertainment",
+      "icon": "assets/icon.icns",
+      "identity": null,
+      "target": [
+        {
+          "target": "dmg",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "arm64",
+            "x64"
+          ]
+        }
+      ]
+    },
+    "dmg": {
+      "title": "Aniya Companion",
+      "iconSize": 80,
+      "contents": [
+        {
+          "x": 130,
+          "y": 220
+        },
+        {
+          "x": 410,
+          "y": 220,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
+    }
+  },
   "devDependencies": {
     "electron": "^40.6.1",
-    "electron-builder": "^26.8.1"
+    "electron-builder": "^26.8.1",
+    "eslint": "^10.0.2",
+    "eslint-config-prettier": "^10.1.8",
+    "prettier": "^3.8.1",
+    "vitest": "^4.0.18"
   }
 }

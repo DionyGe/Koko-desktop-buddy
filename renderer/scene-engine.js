@@ -101,6 +101,7 @@ const DEFAULT_TRANSITION = {
 
 class SceneEngine {
   constructor(renderer, particles, mood, bubble) {
+    SceneEngine._initBubbles();
     this._renderer = renderer;
     this._particles = particles;
     this._mood = mood;
@@ -115,7 +116,6 @@ class SceneEngine {
     this._driftTimer = null;
     this._ambientBubbleTimer = null;
     this._onDrift = null;
-    this._hintSystem = null;
     this._paramAnimator = null;
     this._isTransitioning = false;
     this._pendingScene = null;
@@ -123,38 +123,32 @@ class SceneEngine {
 
     // Claude work state overlay
     this._claudeStatus = 'idle';
+    this._claudeContext = null; // latest work context {type, file/command/pattern/description}
     this._claudeBubbleTimer = null;
+    this._isUserWatching = false; // true when user is at terminal/IDE
 
-    // Soul engine active flag — when true, expression cycling and ambient bubbles are disabled
-    this._soulEngineActive = false;
+    this._workRespectTimer = null;
   }
 
   // Set callback: drift phase reached → behavior chains can start
   onDrift(fn) { this._onDrift = fn; }
 
-  // Set hint system for progressive feature discovery
-  setHintSystem(hs) { this._hintSystem = hs; }
-
   setParamAnimator(pa) { this._paramAnimator = pa; }
-
-  // Soul engine integration — when active, expression cycling and ambient bubbles are disabled
-  setSoulEngineActive(active) {
-    this._soulEngineActive = active;
-    if (active) {
-      this._stopAmbientBubbles();
-    }
-    console.log(`[Scene] Soul engine ${active ? 'active' : 'inactive'}`);
-  }
 
   getCurrentPhase() { return this._currentPhase; }
 
-  setClaudeStatus(status) {
+  setClaudeStatus(status, isUserWatching, context) {
     const old = this._claudeStatus;
     this._claudeStatus = status;
+    if (isUserWatching !== undefined) this._isUserWatching = isUserWatching;
+    if (context) this._claudeContext = context;
 
     if (status === 'idle') {
       // Relax: ease params back to 0
       this._stopClaudeBubbles();
+      this._claudeContext = null;
+      clearTimeout(this._workRespectTimer);
+      this._workRespectTimer = null;
       if (this._paramAnimator && old !== 'idle') {
         this._paramAnimator.animate('ParamAngleZ', { to: 0, duration: 1000, easing: 'easeOut' });
         this._paramAnimator.animate('ParamBodyAngleY', { to: 0, duration: 1000, easing: 'easeOut' });
@@ -177,11 +171,13 @@ class SceneEngine {
     }
 
     // Start claude-specific ambient bubbles (not for error/complete — those use notifications)
-    if (status === 'thinking' || status === 'coding' || status === 'running') {
+    // Skip bubbles when user is at terminal/IDE — they can see Claude working
+    if (status === 'working' && !this._isUserWatching) {
       this._startClaudeBubbles(status);
     } else {
       this._stopClaudeBubbles();
     }
+
   }
 
   get currentScene() {
@@ -308,9 +304,6 @@ class SceneEngine {
   }
 
   startSceneCycle(scene) {
-    // When soul engine is active, it controls expressions directly
-    if (this._soulEngineActive) return;
-
     clearTimeout(this._sceneTimer);
 
     const config = SceneEngine.SCENE_CONFIG[scene];
@@ -335,6 +328,7 @@ class SceneEngine {
     clearTimeout(this._sceneTimer);
     clearTimeout(this._returnToSceneTimer);
     clearTimeout(this._transitionMotionTimer);
+    clearTimeout(this._workRespectTimer);
     this._clearPhaseTimers();
     this._stopAmbientBubbles();
     this._stopClaudeBubbles();
@@ -368,8 +362,6 @@ class SceneEngine {
   }
 
   _startAmbientBubbles(scene) {
-    // When soul engine is active, it handles bubbles
-    if (this._soulEngineActive) return;
     this._stopAmbientBubbles();
     const pool = SceneEngine.AMBIENT_BUBBLES[scene];
     if (!pool || !this._bubble) return;
@@ -378,30 +370,6 @@ class SceneEngine {
       const delay = 30000 + Math.random() * 30000; // 30-60s
       this._ambientBubbleTimer = setTimeout(async () => {
         if (this._currentScene !== scene) return;
-
-        // Dynamic hint probability: 60% for new users, decays to 35%
-        const hintProb = this._hintSystem ? this._hintSystem.getHintProbability() : 0.35;
-        if (this._hintSystem && Math.random() < hintProb) {
-          const hint = this._hintSystem.pickHint();
-          if (hint) {
-            this._bubble.show(hint.text, 5000, hint.subtitle);
-            this._hintSystem.markShown(hint.type);
-            scheduleNext();
-            return;
-          }
-        }
-
-        // 15% chance: try memory bubble
-        if (Math.random() < 0.15 && window.aniya && window.aniya.getMemoryBubble) {
-          try {
-            const mem = await window.aniya.getMemoryBubble(scene);
-            if (mem && mem.text) {
-              this._bubble.show(mem.text, 4000);
-              scheduleNext();
-              return;
-            }
-          } catch (e) { /* fallback to pool */ }
-        }
 
         const text = SceneEngine._pickAmbientBubble(scene, pool);
         this._bubble.show(text, 4000);
@@ -436,12 +404,16 @@ class SceneEngine {
     const pool = SceneEngine.CLAUDE_BUBBLES[status];
     if (!pool || !this._bubble) return;
 
-    const throttle = status === 'coding' ? 60000 : 45000;
+    const throttle = 50000;
     const scheduleNext = () => {
       const jitter = throttle + Math.random() * 15000;
       this._claudeBubbleTimer = setTimeout(() => {
         if (this._claudeStatus !== status) return;
-        const text = pool[Math.floor(Math.random() * pool.length)];
+        // 50% chance to show context-aware bubble if context is available
+        const ctx = this._claudeContext;
+        const contextBubble = ctx && Math.random() < 0.5
+          ? SceneEngine._contextBubble(status, ctx) : null;
+        const text = contextBubble || pool[Math.floor(Math.random() * pool.length)];
         this._bubble.show(text, 4000);
         scheduleNext();
       }, jitter);
@@ -519,114 +491,88 @@ SceneEngine.SCENE_CONFIG = {
   },
 };
 
-// Time-of-day bubble pools — mixed into ambient bubbles at 30% probability
-SceneEngine.TIME_BUBBLES = {
-  lateNight: [
-    '好困呀...',
-    '已经很晚了呢...',
-    '...zzz...',
-    '阿尼亚也困了嘛',
-    '快点去睡觉啦...',
-    '这么晚了...没事吧？',
-    '夜好长呀...',
-  ],
-  earlyMorning: [
-    '哈啊...早上好呀...',
-    '还想睡嘛...',
-    '早上...好早呀...',
-    '要喝咖啡吗？',
-  ],
-  evening: [
-    '已经傍晚啦...',
-    '今天也辛苦了呢',
-    '要不要休息一下呀？',
-    '阿尼亚也有点累了嘛',
-  ],
-  night: [
-    '已经是晚上了呢...',
-    '开始困了呀...',
-    '今天也快结束了吧？',
-    '不要太勉强啦...',
-    '阿尼亚有点困了呢',
-  ],
+// Time-of-day, ambient, and Claude bubble pools — lazily initialized after i18n.init()
+SceneEngine.TIME_BUBBLES = null;
+SceneEngine.AMBIENT_BUBBLES = null;
+SceneEngine.CLAUDE_BUBBLES = null;
+
+SceneEngine._initBubbles = function () {
+  if (SceneEngine.TIME_BUBBLES) return;
+  SceneEngine.TIME_BUBBLES = {
+    lateNight:    i18n.tAll('scene.timeBubbles.lateNight'),
+    earlyMorning: i18n.tAll('scene.timeBubbles.earlyMorning'),
+    evening:      i18n.tAll('scene.timeBubbles.evening'),
+    night:        i18n.tAll('scene.timeBubbles.night'),
+  };
+  SceneEngine.AMBIENT_BUBBLES = {
+    idle: [
+      ...i18n.tAll('scene.ambientBubbles.idle').slice(0, 5),
+      () => (window._charProfile && window._charProfile.idleCraving) || i18n.t('scene.ambientBubbles.idle.5'),
+      ...i18n.tAll('scene.ambientBubbles.idle').slice(6),
+    ],
+    working:       i18n.tAll('scene.ambientBubbles.working'),
+    music:         i18n.tAll('scene.ambientBubbles.music'),
+    working_music: i18n.tAll('scene.ambientBubbles.workingMusic'),
+    browsing:      i18n.tAll('scene.ambientBubbles.browsing'),
+  };
+  SceneEngine.CLAUDE_BUBBLES = {
+    working: [
+      ...i18n.tAll('scene.claudeBubbles.thinking'),
+      ...i18n.tAll('scene.claudeBubbles.coding'),
+      ...i18n.tAll('scene.claudeBubbles.running'),
+    ],
+  };
 };
 
-// Ambient bubble pools — low-disturbance self-talk (bubble only, no TTS)
-SceneEngine.AMBIENT_BUBBLES = {
-  idle: [
-    '好无聊呀...',
-    '...做点什么好呢',
-    '阿尼亚在这里呢',
-    '发呆中...',
-    '任务还没来嘛？',
-    () => (window._charProfile && window._charProfile.idleCraving) || '好想吃点心呀...',
-    '有人跟阿尼亚玩嘛？',
-    '今天会是怎样的一天呢？',
-  ],
-  working: [
-    '在努力呢...',
-    '好专注呀...',
-    '阿尼亚也在看着你呢',
-    '代码好难呀',
-    '好厉害嘛...',
-    '还能继续吗？',
-  ],
-  music: [
-    '好听的歌呢♪',
-    '阿尼亚喜欢这首歌',
-    '♪～♪',
-    '阿尼亚也跟着嗨起来啦',
-    '音乐好开心呀',
-    '还想继续听呢',
-  ],
-  working_music: [
-    '边听音乐边工作...好厉害呢',
-    '感觉不错嘛♪',
-    '在专心呢...',
-  ],
-  browsing: [
-    '在看什么呀？',
-    '看起来好有趣呢...',
-    '嗯哼...',
-    '阿尼亚也好奇嘛',
-    '网上好神奇呀',
-    '在找什么呢？',
-  ],
-};
+// Generate a context-aware Claude bubble from work context
+SceneEngine._contextBubble = function (status, ctx) {
+  if (!ctx) return null;
 
-// Claude work state — ambient bubble pools (旁观者风格)
-SceneEngine.CLAUDE_BUBBLES = {
-  thinking: [
-    'Claude 在想事情呢...',
-    '嗯嗯，在思考中~',
-    '好像在琢磨什么',
-    '让阿尼娅看看...',
-  ],
-  coding: [
-    '在写代码呢~',
-    '好专注的样子',
-    '写写写...',
-    '阿尼娅安静看着',
-  ],
-  running: [
-    '在跑什么东西...',
-    '加油加油！',
-    '结果会怎样呢~',
-    '好紧张',
-  ],
+  if (ctx.type === 'file') {
+    const pool = i18n.tAll('scene.claudeBubbles.contextFile');
+    const text = pool[Math.floor(Math.random() * pool.length)] || '';
+    return text.replace(/\{file\}/g, ctx.file);
+  }
+
+  if (ctx.type === 'command') {
+    const cmd = ctx.command;
+    if (/^(npm|yarn|pnpm|bun)\s+(test|t)\b/.test(cmd)) {
+      return i18n.t('scene.claudeBubbles.contextTest');
+    }
+    if (/^(npm|yarn|pnpm|bun)\s+(run\s+)?(build|dev|start)/.test(cmd)) {
+      return i18n.t('scene.claudeBubbles.contextBuild');
+    }
+    if (/^git\s+push/.test(cmd)) {
+      return i18n.t('scene.claudeBubbles.contextGitPush');
+    }
+    if (/^git\s+/.test(cmd)) {
+      return i18n.t('scene.claudeBubbles.contextGit');
+    }
+    const short = cmd.length > 30 ? cmd.slice(0, 27) + '...' : cmd;
+    const pool = i18n.tAll('scene.claudeBubbles.contextCommand');
+    const text = pool[Math.floor(Math.random() * pool.length)] || '';
+    return text.replace(/\{cmd\}/g, short);
+  }
+
+  if (ctx.type === 'search') {
+    const pool = i18n.tAll('scene.claudeBubbles.contextSearch');
+    const text = pool[Math.floor(Math.random() * pool.length)] || '';
+    return text.replace(/\{pattern\}/g, ctx.pattern);
+  }
+
+  if (ctx.type === 'agent') {
+    const pool = i18n.tAll('scene.claudeBubbles.contextAgent');
+    const text = pool[Math.floor(Math.random() * pool.length)] || '';
+    return text.replace(/\{description\}/g, ctx.description);
+  }
+
+  return null;
 };
 
 // Claude work state — entry param animations
 SceneEngine.CLAUDE_ENTRY_ANIMS = {
-  thinking: [
+  working: [
     { id: 'ParamAngleZ', to: 5, duration: 800, easing: 'easeOut' },
-  ],
-  coding: [
-    { id: 'ParamBodyAngleY', to: 2, duration: 600, easing: 'easeOut' },
-  ],
-  running: [
-    { id: 'ParamEyeBallY', to: -0.2, duration: 500, easing: 'easeOut' },
-    { id: 'ParamBodyAngleY', to: 3, duration: 500, easing: 'easeOut' },
   ],
   error: [
     { id: 'ParamBodyAngleY', to: -2, duration: 400, easing: 'easeOut' },

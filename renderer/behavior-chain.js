@@ -27,13 +27,15 @@ class BehaviorChainEngine {
       moodValue: 0,
       timeSinceInteraction: 0,
       hour: new Date().getHours(),
-      affinityLevel: 1,
+      activity: 'free',
+      energy: 0.5,
     };
 
     // Callbacks for integration (wired by app.js)
     this._onSleep = null;        // called when dozing chain ends in sleep
     this._onChainStart = null;   // called when any chain starts (pause scene cycling)
     this._onChainEnd = null;     // called when chain ends normally or is interrupted
+
   }
 
   // Set callback: chain reached sleep state → trigger sleep system
@@ -91,7 +93,8 @@ class BehaviorChainEngine {
       if (ir.expression) this._renderer.setExpression(ir.expression);
       if (ir.squish) this._renderer.squish(ir.squish);
       if (ir.bubble && Math.random() < (ir.bubble.probability || 0.5)) {
-        this._bubble.show(ir.bubble.text, 3000);
+        const text = typeof ir.bubble.getText === 'function' ? ir.bubble.getText() : ir.bubble.text;
+        if (text) this._bubble.show(text, 3000);
       }
     }
 
@@ -208,8 +211,11 @@ class BehaviorChainEngine {
       }
     }
 
-    // Affinity level
-    if (req.minAffinityLevel && this._context.affinityLevel < req.minAffinityLevel) return false;
+    // Activity check
+    if (req.activity && this._context.activity !== req.activity) return false;
+
+    // Energy ceiling (chain requires energy below threshold)
+    if (req.maxEnergy != null && this._context.energy >= req.maxEnergy) return false;
 
     // Cooldown
     if (chain.cooldownMs > 0) {
@@ -268,7 +274,9 @@ class BehaviorChainEngine {
     // Apply bubble (probability gated)
     if (step.bubble && Math.random() < (step.bubble.probability || 1.0)) {
       const text = typeof step.bubble.getText === 'function' ? step.bubble.getText() : step.bubble.text;
-      if (text) this._bubble.show(text, 3000);
+      if (text) {
+        this._bubble.show(text, 3000);
+      }
     }
 
     // Schedule next step after duration
@@ -410,7 +418,7 @@ BehaviorChainEngine.DOZING_CHAIN = {
         { id: 'ParamAngleY', to: 8, duration: 8000, easing: 'easeInOut' },
       ],
       duration: [8000, 12000],
-      bubble: { text: '哈啊...好困呀...', probability: 0.2 },
+      bubble: { getText: () => i18n.t('behavior.dozing.gettingSleepy'), probability: 0.2 },
     },
     {
       name: 'head-nodding',
@@ -431,7 +439,7 @@ BehaviorChainEngine.DOZING_CHAIN = {
         { id: 'ParamEyeROpen', to: 1.0, duration: 200, easing: 'easeOut' },
       ],
       duration: [1500, 2500],
-      bubble: { text: '哈！...才没有在睡觉呢！', probability: 0.4 },
+      bubble: { getText: () => i18n.t('behavior.dozing.joltAwake'), probability: 0.4 },
     },
     {
       name: 'branch',
@@ -446,7 +454,7 @@ BehaviorChainEngine.DOZING_CHAIN = {
 
   interruptReaction: {
     expression: 'surprise',
-    bubble: { text: '才没有在睡觉呢！', probability: 0.6 },
+    bubble: { getText: () => i18n.t('behavior.dozing.interrupt'), probability: 0.6 },
     squish: 'soft',
   },
 };
@@ -484,7 +492,7 @@ BehaviorChainEngine.CURIOUS_CHAIN = {
         { id: 'ParamAngleZ', to: 'random(-5,5)', duration: 2000, easing: 'easeInOut' },
       ],
       duration: [5000, 10000],
-      bubble: { text: '嗯...那是什么呀？', probability: 0.3 },
+      bubble: { getText: () => i18n.t('behavior.curious.observeClosely'), probability: 0.3 },
     },
     {
       name: 'satisfied',
@@ -498,13 +506,13 @@ BehaviorChainEngine.CURIOUS_CHAIN = {
         { id: 'ParamEyeRSmile', to: 0.3, duration: 500, easing: 'easeOut' },
       ],
       duration: [2000, 3000],
-      bubble: { text: '嗯哼...原来如此嘛', probability: 0.2 },
+      bubble: { getText: () => i18n.t('behavior.curious.satisfied'), probability: 0.2 },
     },
   ],
 
   interruptReaction: {
     expression: 'surprise',
-    bubble: { text: '哇！吓一跳！', probability: 0.5 },
+    bubble: { getText: () => i18n.t('behavior.curious.interrupt'), probability: 0.5 },
     squish: 'soft',
   },
 };
@@ -525,7 +533,7 @@ BehaviorChainEngine.STRETCHING_CHAIN = {
       name: 'stiff',
       expression: 'smalleye',
       duration: [2000, 3000],
-      bubble: { text: '坐太久了...', probability: 0.7 },
+      bubble: { getText: () => i18n.t('behavior.stretching.stiff'), probability: 0.7 },
     },
     {
       name: 'stretch-up',
@@ -534,7 +542,7 @@ BehaviorChainEngine.STRETCHING_CHAIN = {
         { id: 'ParamBodyAngleX', to: -3, duration: 1000, easing: 'easeInOut' },
       ],
       duration: 1500,
-      bubble: { text: '伸个懒腰~', probability: 0.8 },
+      bubble: { getText: () => i18n.t('behavior.stretching.stretchUp'), probability: 0.8 },
     },
     {
       name: 'stretch-side',
@@ -552,13 +560,13 @@ BehaviorChainEngine.STRETCHING_CHAIN = {
         { id: 'ParamEyeRSmile', to: 0.3, duration: 500, easing: 'easeOut' },
       ],
       duration: [1500, 2500],
-      bubble: { text: '舒服多了！继续加油~', probability: 0.6 },
+      bubble: { getText: () => i18n.t('behavior.stretching.relax'), probability: 0.6 },
     },
   ],
 
   interruptReaction: {
     expression: 'surprise',
-    bubble: { text: '啊...阿尼亚在运动呢！', probability: 0.5 },
+    bubble: { getText: () => i18n.t('behavior.stretching.interrupt'), probability: 0.5 },
     squish: 'soft',
   },
 };
@@ -580,7 +588,7 @@ BehaviorChainEngine.BORED_CHAIN = {
       name: 'bored-sigh',
       expression: 'smalleye',
       duration: [2000, 3000],
-      bubble: { text: '好无聊啊...', probability: 0.7 },
+      bubble: { getText: () => i18n.t('behavior.bored.sigh'), probability: 0.7 },
     },
     {
       name: 'look-around',
@@ -590,7 +598,7 @@ BehaviorChainEngine.BORED_CHAIN = {
         { id: 'ParamAngleX', to: 'random(-10,10)', duration: 1000, easing: 'easeOut' },
       ],
       duration: [2000, 3000],
-      bubble: { text: '主人在干嘛呢？', probability: 0.5 },
+      bubble: { getText: () => i18n.t('behavior.bored.lookAround'), probability: 0.5 },
     },
     {
       name: 'sway',
@@ -611,13 +619,13 @@ BehaviorChainEngine.BORED_CHAIN = {
         { id: 'ParamEyeRSmile', to: 0.3, duration: 500, easing: 'easeOut' },
       ],
       duration: [1500, 2500],
-      bubble: { text: 'wakuwaku~要不要来聊天？', probability: 0.6 },
+      bubble: { getText: () => i18n.t('behavior.bored.perkUp'), probability: 0.6 },
     },
   ],
 
   interruptReaction: {
     expression: 'waku',
-    bubble: { text: '主人来了！', probability: 0.7 },
+    bubble: { getText: () => i18n.t('behavior.bored.interrupt'), probability: 0.7 },
     squish: 'soft',
   },
 };
@@ -638,7 +646,7 @@ BehaviorChainEngine.HUMMING_CHAIN = {
       name: 'notice-music',
       expression: 'grin',
       duration: [1500, 2500],
-      bubble: { text: '这首歌好好听~', probability: 0.6 },
+      bubble: { getText: () => i18n.t('behavior.humming.noticeMusic'), probability: 0.6 },
     },
     {
       name: 'sway-right',
@@ -671,22 +679,22 @@ BehaviorChainEngine.HUMMING_CHAIN = {
         { id: 'ParamEyeRSmile', to: 0.4, duration: 500, easing: 'easeOut' },
       ],
       duration: [2000, 3000],
-      bubble: { text: 'la la la~♪', probability: 0.7 },
+      bubble: { getText: () => i18n.t('behavior.humming.happyEnding'), probability: 0.7 },
     },
   ],
 
   interruptReaction: {
     expression: 'surprise',
-    bubble: { text: '啊...阿尼亚在唱歌呢...', probability: 0.5 },
+    bubble: { getText: () => i18n.t('behavior.humming.interrupt'), probability: 0.5 },
     squish: 'soft',
   },
 };
 
 // ═══════════════════════════════════════════════════════════════
-// AFFINITY-GATED CHAINS (unlock at specific affinity levels)
+// SOCIAL CHAINS
 // ═══════════════════════════════════════════════════════════════
 
-// Active Affection (主动撒娇) — unlocks at Lv.4
+// Active Affection — seeks your attention when idle too long
 BehaviorChainEngine.ACTIVE_AFFECTION_CHAIN = {
   id: 'active-affection',
   category: 'affection',
@@ -694,7 +702,6 @@ BehaviorChainEngine.ACTIVE_AFFECTION_CHAIN = {
     scenes: ['idle'],
     minTimeSinceInteraction: 300000, // 5 min
     mood: [0, 3],
-    minAffinityLevel: 4,
   },
   weight: 1.0,
   cooldownMs: 600000, // 10 min
@@ -720,7 +727,7 @@ BehaviorChainEngine.ACTIVE_AFFECTION_CHAIN = {
       name: 'pout',
       expression: 'smalleye',
       duration: [3000, 5000],
-      bubble: { text: '哼，你怎么不理阿尼亚...', probability: 0.9 },
+      bubble: { getText: () => i18n.t('behavior.activeAffection.pout'), probability: 0.9 },
     },
     {
       name: 'wait-for-click',
@@ -738,25 +745,24 @@ BehaviorChainEngine.ACTIVE_AFFECTION_CHAIN = {
         { id: 'ParamAngleX', to: 0, duration: 800, easing: 'easeInOut' },
       ],
       duration: [3000, 5000],
-      bubble: { text: '阿尼亚不开心了...', probability: 0.8 },
+      bubble: { getText: () => i18n.t('behavior.activeAffection.sadPout'), probability: 0.8 },
     },
   ],
 
   interruptReaction: {
     expression: 'star',
-    bubble: { text: '嘿嘿，你注意到阿尼亚了！', probability: 0.9 },
+    bubble: { getText: () => i18n.t('behavior.activeAffection.interrupt'), probability: 0.9 },
     squish: 'medium',
   },
 };
 
-// Missing You (偷偷想你) — unlocks at Lv.6
+// Missing You — unlocks at Lv.6
 BehaviorChainEngine.MISSING_YOU_CHAIN = {
   id: 'missing-you',
   category: 'affection',
   requirements: {
     scenes: ['idle'],
     minTimeSinceInteraction: 600000, // 10 min
-    minAffinityLevel: 6,
   },
   weight: 0.8,
   cooldownMs: 900000, // 15 min
@@ -778,7 +784,7 @@ BehaviorChainEngine.MISSING_YOU_CHAIN = {
         { id: 'ParamEyeBallY', to: 'random(-0.3,0.3)', duration: 1200, easing: 'easeOut' },
       ],
       duration: [4000, 6000],
-      bubble: { text: '...那个人在干什么呢？', probability: 0.8 },
+      bubble: { getText: () => i18n.t('behavior.missingYou.lookWhereMouse'), probability: 0.8 },
     },
     {
       name: 'daydream',
@@ -800,18 +806,18 @@ BehaviorChainEngine.MISSING_YOU_CHAIN = {
         { id: 'ParamEyeRSmile', to: 0, duration: 500, easing: 'easeOut' },
       ],
       duration: [2000, 3000],
-      bubble: { text: '嘿嘿...没什么没什么...', probability: 0.5 },
+      bubble: { getText: () => i18n.t('behavior.missingYou.snapBack'), probability: 0.5 },
     },
   ],
 
   interruptReaction: {
     expression: 'surprise',
-    bubble: { text: '啊！你回来啦！', probability: 0.9 },
+    bubble: { getText: () => i18n.t('behavior.missingYou.interrupt'), probability: 0.9 },
     squish: 'soft',
   },
 };
 
-// Secret Sharing (秘密分享) — unlocks at Lv.8
+// Secret Sharing — unlocks at Lv.8
 // Pool loaded from character profile (characters/{id}.js)
 
 BehaviorChainEngine.SECRET_SHARING_CHAIN = {
@@ -820,7 +826,6 @@ BehaviorChainEngine.SECRET_SHARING_CHAIN = {
   requirements: {
     scenes: ['idle', 'working', 'browsing', 'music', 'working_music'],
     mood: [1, 3],
-    minAffinityLevel: 8,
   },
   weight: 0.5, // rare
   cooldownMs: 1800000, // 30 min
@@ -856,7 +861,7 @@ BehaviorChainEngine.SECRET_SHARING_CHAIN = {
       params: [],
       duration: [4000, 6000],
       bubble: {
-        getText: () => { const pool = (window._charProfile && window._charProfile.secrets) || []; return pool.length ? pool[Math.floor(Math.random() * pool.length)] : '嘘...这是秘密哦'; },
+        getText: () => { const pool = (window._charProfile && window._charProfile.secrets) || []; return pool.length ? pool[Math.floor(Math.random() * pool.length)] : i18n.t('behavior.secretSharing.whisperFallback'); },
         probability: 1.0,
       },
     },
@@ -869,13 +874,300 @@ BehaviorChainEngine.SECRET_SHARING_CHAIN = {
         { id: 'ParamEyeRSmile', to: 0.5, duration: 500, easing: 'easeOut' },
       ],
       duration: [2000, 3000],
-      bubble: { text: '嘻嘻~', probability: 0.7 },
+      bubble: { getText: () => i18n.t('behavior.secretSharing.giggle'), probability: 0.7 },
     },
   ],
 
   interruptReaction: {
     expression: 'surprise',
-    bubble: { text: '什...什么都没说！', probability: 0.8 },
+    bubble: { getText: () => i18n.t('behavior.secretSharing.interrupt'), probability: 0.8 },
+    squish: 'soft',
+  },
+};
+
+// ═══════════════════════════════════════════════════════════════
+// RARE EVENT CHAINS (very low weight — "special moments")
+// ═══════════════════════════════════════════════════════════════
+
+// Secret Dance — spontaneous happy dance
+BehaviorChainEngine.SECRET_DANCE_CHAIN = {
+  id: 'secret-dance',
+  category: 'play',
+  requirements: {
+    scenes: ['idle', 'music', 'working_music'],
+    mood: [0.5, 3],
+    minTimeSinceInteraction: 60000,
+  },
+  weight: 0.15, // very rare
+  cooldownMs: 3600000, // 1 hour
+
+  steps: [
+    {
+      name: 'feel-the-beat',
+      expression: 'grin',
+      params: [
+        { id: 'ParamAngleZ', to: 3, duration: 600, easing: 'easeInOut' },
+      ],
+      duration: [2000, 3000],
+      bubble: { getText: () => i18n.t('behavior.secretDance.feelBeat'), probability: 0.7 },
+    },
+    {
+      name: 'bob-head-right',
+      expression: 'waku',
+      params: [
+        { id: 'ParamAngleZ', to: -4, duration: 400, easing: 'easeInOut' },
+        { id: 'ParamAngleY', to: -3, duration: 400, easing: 'easeInOut' },
+      ],
+      duration: 800,
+    },
+    {
+      name: 'bob-head-left',
+      params: [
+        { id: 'ParamAngleZ', to: 4, duration: 400, easing: 'easeInOut' },
+        { id: 'ParamAngleY', to: -3, duration: 400, easing: 'easeInOut' },
+      ],
+      duration: 800,
+    },
+    {
+      name: 'sway-right',
+      params: [
+        { id: 'ParamBodyAngleZ', to: 3, duration: 500, easing: 'easeInOut' },
+        { id: 'ParamAngleZ', to: -3, duration: 500, easing: 'easeInOut' },
+      ],
+      duration: 700,
+    },
+    {
+      name: 'sway-left',
+      params: [
+        { id: 'ParamBodyAngleZ', to: -3, duration: 500, easing: 'easeInOut' },
+        { id: 'ParamAngleZ', to: 3, duration: 500, easing: 'easeInOut' },
+      ],
+      duration: 700,
+    },
+    {
+      name: 'sway-right-2',
+      params: [
+        { id: 'ParamBodyAngleZ', to: 2, duration: 400, easing: 'easeInOut' },
+        { id: 'ParamAngleZ', to: -2, duration: 400, easing: 'easeInOut' },
+      ],
+      duration: 600,
+    },
+    {
+      name: 'sway-left-2',
+      params: [
+        { id: 'ParamBodyAngleZ', to: -2, duration: 400, easing: 'easeInOut' },
+        { id: 'ParamAngleZ', to: 2, duration: 400, easing: 'easeInOut' },
+      ],
+      duration: 600,
+    },
+    {
+      name: 'spin-finish',
+      expression: 'star',
+      squish: 'medium',
+      params: [
+        { id: 'ParamBodyAngleZ', to: 0, duration: 300, easing: 'spring' },
+        { id: 'ParamAngleZ', to: 0, duration: 300, easing: 'spring' },
+        { id: 'ParamAngleY', to: 0, duration: 300, easing: 'spring' },
+        { id: 'ParamEyeLSmile', to: 0.5, duration: 400, easing: 'easeOut' },
+        { id: 'ParamEyeRSmile', to: 0.5, duration: 400, easing: 'easeOut' },
+      ],
+      duration: [2000, 3000],
+      bubble: { getText: () => i18n.t('behavior.secretDance.finish'), probability: 0.9 },
+    },
+  ],
+
+  interruptReaction: {
+    expression: 'surprise',
+    bubble: { getText: () => i18n.t('behavior.secretDance.interrupt'), probability: 0.9 },
+    squish: 'soft',
+  },
+};
+
+// Daydream — zoning out into imagination
+BehaviorChainEngine.DAYDREAM_CHAIN = {
+  id: 'daydream',
+  category: 'explore',
+  requirements: {
+    scenes: ['idle', 'working', 'working_music'],
+    minTimeSinceInteraction: 300000, // 5 min
+    mood: [-1, 2],
+  },
+  weight: 0.15, // very rare
+  cooldownMs: 3600000, // 1 hour
+
+  steps: [
+    {
+      name: 'stare',
+      expression: 'default',
+      params: [
+        { id: 'ParamEyeBallX', to: 'random(-0.3,0.3)', duration: 1500, easing: 'easeOut' },
+        { id: 'ParamEyeBallY', to: 0.2, duration: 1500, easing: 'easeOut' },
+      ],
+      duration: [3000, 5000],
+    },
+    {
+      name: 'eyes-unfocus',
+      expression: 'smalleye',
+      params: [
+        { id: 'ParamEyeLOpen', to: 0.6, duration: 3000, easing: 'easeInOut' },
+        { id: 'ParamEyeROpen', to: 0.6, duration: 3000, easing: 'easeInOut' },
+        { id: 'ParamBreath', to: 0.2, duration: 4000, easing: 'easeInOut' },
+      ],
+      duration: [4000, 6000],
+      bubble: { getText: () => i18n.t('behavior.daydream.unfocus'), probability: 0.5 },
+    },
+    {
+      name: 'tilt-imagine',
+      params: [
+        { id: 'ParamAngleZ', to: 'random(3,8)', duration: 2000, easing: 'easeInOut' },
+        { id: 'ParamAngleY', to: 5, duration: 2000, easing: 'easeInOut' },
+        { id: 'ParamEyeBallY', to: 0.3, duration: 2000, easing: 'easeInOut' },
+      ],
+      duration: [5000, 8000],
+      bubble: { getText: () => i18n.t('behavior.daydream.imagine'), probability: 0.7 },
+    },
+    {
+      name: 'dream-smile',
+      expression: 'grin',
+      params: [
+        { id: 'ParamEyeLSmile', to: 0.3, duration: 1500, easing: 'easeOut' },
+        { id: 'ParamEyeRSmile', to: 0.3, duration: 1500, easing: 'easeOut' },
+        { id: 'ParamMouthForm', to: 0.3, duration: 1000, easing: 'easeOut' },
+      ],
+      duration: [4000, 7000],
+      bubble: { getText: () => i18n.t('behavior.daydream.smile'), probability: 0.6 },
+    },
+    {
+      name: 'snap-back',
+      expression: 'surprise',
+      squish: 'soft',
+      params: [
+        { id: 'ParamAngleZ', to: 0, duration: 300, easing: 'spring' },
+        { id: 'ParamAngleY', to: 0, duration: 300, easing: 'spring' },
+        { id: 'ParamEyeBallX', to: 0, duration: 300, easing: 'easeOut' },
+        { id: 'ParamEyeBallY', to: 0, duration: 300, easing: 'easeOut' },
+        { id: 'ParamEyeLOpen', to: 1.0, duration: 200, easing: 'easeOut' },
+        { id: 'ParamEyeROpen', to: 1.0, duration: 200, easing: 'easeOut' },
+        { id: 'ParamEyeLSmile', to: 0, duration: 200, easing: 'easeOut' },
+        { id: 'ParamEyeRSmile', to: 0, duration: 200, easing: 'easeOut' },
+        { id: 'ParamMouthForm', to: 0, duration: 200, easing: 'easeOut' },
+      ],
+      duration: [2000, 3000],
+      bubble: { getText: () => i18n.t('behavior.daydream.snapBack'), probability: 0.9 },
+    },
+  ],
+
+  interruptReaction: {
+    expression: 'surprise',
+    bubble: { getText: () => i18n.t('behavior.daydream.interrupt'), probability: 0.9 },
+    squish: 'soft',
+  },
+};
+
+// Air Doodle — pretending to draw in the air
+BehaviorChainEngine.AIR_DOODLE_CHAIN = {
+  id: 'air-doodle',
+  category: 'play',
+  requirements: {
+    scenes: ['idle'],
+    minTimeSinceInteraction: 180000, // 3 min
+    mood: [0, 3],
+  },
+  weight: 0.15, // very rare
+  cooldownMs: 3600000, // 1 hour
+
+  steps: [
+    {
+      name: 'get-idea',
+      expression: 'waku',
+      squish: 'soft',
+      params: [
+        { id: 'ParamBrowLY', to: 0.5, duration: 400, easing: 'easeOut' },
+        { id: 'ParamBrowRY', to: 0.5, duration: 400, easing: 'easeOut' },
+      ],
+      duration: [2000, 3000],
+      bubble: { getText: () => i18n.t('behavior.airDoodle.idea'), probability: 0.8 },
+    },
+    {
+      name: 'concentrate',
+      expression: 'default',
+      params: [
+        { id: 'ParamAngleY', to: -3, duration: 800, easing: 'easeInOut' },
+        { id: 'ParamBrowLY', to: -0.2, duration: 500, easing: 'easeOut' },
+        { id: 'ParamBrowRY', to: -0.2, duration: 500, easing: 'easeOut' },
+        { id: 'ParamEyeBallY', to: -0.2, duration: 800, easing: 'easeOut' },
+      ],
+      duration: [2000, 3000],
+    },
+    {
+      name: 'draw-stroke-1',
+      params: [
+        { id: 'ParamAngleX', to: -8, duration: 800, easing: 'easeInOut' },
+        { id: 'ParamAngleY', to: -5, duration: 800, easing: 'easeInOut' },
+        { id: 'ParamEyeBallX', to: -0.3, duration: 600, easing: 'easeOut' },
+      ],
+      duration: 1000,
+    },
+    {
+      name: 'draw-stroke-2',
+      params: [
+        { id: 'ParamAngleX', to: 8, duration: 800, easing: 'easeInOut' },
+        { id: 'ParamAngleY', to: -3, duration: 800, easing: 'easeInOut' },
+        { id: 'ParamEyeBallX', to: 0.3, duration: 600, easing: 'easeOut' },
+      ],
+      duration: 1000,
+    },
+    {
+      name: 'draw-stroke-3',
+      params: [
+        { id: 'ParamAngleX', to: -5, duration: 600, easing: 'easeInOut' },
+        { id: 'ParamAngleY', to: -6, duration: 600, easing: 'easeInOut' },
+        { id: 'ParamEyeBallX', to: -0.2, duration: 400, easing: 'easeOut' },
+      ],
+      duration: 800,
+      bubble: { getText: () => i18n.t('behavior.airDoodle.drawing'), probability: 0.5 },
+    },
+    {
+      name: 'draw-detail',
+      params: [
+        { id: 'ParamAngleX', to: 3, duration: 500, easing: 'easeInOut' },
+        { id: 'ParamAngleY', to: -4, duration: 500, easing: 'easeInOut' },
+        { id: 'ParamEyeBallX', to: 0.1, duration: 400, easing: 'easeOut' },
+      ],
+      duration: 800,
+    },
+    {
+      name: 'step-back-admire',
+      expression: 'question',
+      params: [
+        { id: 'ParamAngleX', to: 0, duration: 600, easing: 'easeOut' },
+        { id: 'ParamAngleY', to: 0, duration: 600, easing: 'easeOut' },
+        { id: 'ParamEyeBallX', to: 0, duration: 400, easing: 'easeOut' },
+        { id: 'ParamEyeBallY', to: 0, duration: 400, easing: 'easeOut' },
+        { id: 'ParamBrowLY', to: 0.3, duration: 400, easing: 'easeOut' },
+        { id: 'ParamBrowRY', to: 0.3, duration: 400, easing: 'easeOut' },
+      ],
+      duration: [2000, 3000],
+      bubble: { getText: () => i18n.t('behavior.airDoodle.admire'), probability: 0.7 },
+    },
+    {
+      name: 'proud',
+      expression: 'star',
+      squish: 'soft',
+      params: [
+        { id: 'ParamBrowLY', to: 0, duration: 300, easing: 'easeOut' },
+        { id: 'ParamBrowRY', to: 0, duration: 300, easing: 'easeOut' },
+        { id: 'ParamEyeLSmile', to: 0.4, duration: 500, easing: 'easeOut' },
+        { id: 'ParamEyeRSmile', to: 0.4, duration: 500, easing: 'easeOut' },
+      ],
+      duration: [2000, 3000],
+      bubble: { getText: () => i18n.t('behavior.airDoodle.proud'), probability: 0.9 },
+    },
+  ],
+
+  interruptReaction: {
+    expression: 'surprise',
+    bubble: { getText: () => i18n.t('behavior.airDoodle.interrupt'), probability: 0.9 },
     squish: 'soft',
   },
 };
@@ -902,7 +1194,7 @@ BehaviorChainEngine.SLEEPY_DROOL_CHAIN = {
         { id: 'ParamBreath', to: 0.2, duration: 4000, easing: 'easeInOut' },
       ],
       duration: [5000, 8000],
-      bubble: { text: '阿尼亚好困呀...', probability: 0.9 },
+      bubble: { getText: () => i18n.t('behavior.sleepyDrool.gettingDrowsy'), probability: 0.9 },
     },
     {
       name: 'head-drooping',
@@ -913,7 +1205,7 @@ BehaviorChainEngine.SLEEPY_DROOL_CHAIN = {
         { id: 'ParamEyeROpen', to: 0.2, duration: 3000, easing: 'easeIn' },
       ],
       duration: [4000, 6000],
-      bubble: { text: '眼睛...睁不开了...', probability: 0.5 },
+      bubble: { getText: () => i18n.t('behavior.sleepyDrool.headDrooping'), probability: 0.5 },
     },
     {
       name: 'drooling',
@@ -925,7 +1217,7 @@ BehaviorChainEngine.SLEEPY_DROOL_CHAIN = {
         { id: 'ParamEyeROpen', to: 0.1, duration: 2000, easing: 'easeIn' },
       ],
       duration: [5000, 8000],
-      bubble: { text: '呼...呼...（口水流下来了）', probability: 0.8 },
+      bubble: { getText: () => i18n.t('behavior.sleepyDrool.drooling'), probability: 0.8 },
     },
     {
       name: 'deep-drool',
@@ -934,7 +1226,7 @@ BehaviorChainEngine.SLEEPY_DROOL_CHAIN = {
         { id: 'ParamAngleZ', to: 'random(3,8)', duration: 2000, easing: 'easeInOut' },
       ],
       duration: [4000, 6000],
-      bubble: { getText: () => (window._charProfile && window._charProfile.sleepyDroolBubble) || '...嗯嗯...好舒服...呼呼...', probability: 0.6 },
+      bubble: { getText: () => (window._charProfile && window._charProfile.sleepyDroolBubble) || i18n.t('behavior.sleepyDrool.deepDroolFallback'), probability: 0.6 },
     },
     {
       name: 'jolt-awake',
@@ -949,13 +1241,228 @@ BehaviorChainEngine.SLEEPY_DROOL_CHAIN = {
         { id: 'ParamMouthForm', to: 0.0, duration: 300, easing: 'easeOut' },
       ],
       duration: [2000, 3000],
-      bubble: { text: '哈？！阿尼亚才没有流口水！', probability: 0.9 },
+      bubble: { getText: () => i18n.t('behavior.sleepyDrool.joltAwake'), probability: 0.9 },
     },
   ],
 
   interruptReaction: {
     expression: 'surprise',
-    bubble: { text: '才...才没有流口水呢！', probability: 0.8 },
+    bubble: { getText: () => i18n.t('behavior.sleepyDrool.interrupt'), probability: 0.8 },
     squish: 'medium',
+  },
+};
+
+// ═══════════════════════════════════════════════════════════════
+// WORKING-SCENE CHAINS (activity-gated, studying only)
+// ═══════════════════════════════════════════════════════════════
+
+// Focused-reading chain: reading-posture → eye-scan → discovery → back-to-reading → satisfied-nod
+BehaviorChainEngine.FOCUSED_READING_CHAIN = {
+  id: 'focused-reading',
+  category: 'work',
+  requirements: {
+    scenes: ['working', 'working_music'],
+    activity: 'studying',
+  },
+  weight: 1.0,
+  cooldownMs: 300000, // 5 min cooldown
+
+  steps: [
+    {
+      name: 'reading-posture',
+      expression: 'gesture',
+      params: [
+        { id: 'ParamAngleY', to: 5, duration: 2000, easing: 'easeInOut' },
+        { id: 'ParamEyeBallY', to: -0.2, duration: 1500, easing: 'easeOut' },
+      ],
+      duration: 10000,
+    },
+    {
+      name: 'eye-scan',
+      params: [
+        { id: 'ParamEyeBallX', to: -0.2, duration: 1500, easing: 'easeInOut' },
+        { id: 'ParamEyeBallY', to: -0.15, duration: 1000, easing: 'easeInOut' },
+      ],
+      duration: 5000,
+    },
+    {
+      name: 'discovery',
+      expression: 'question',
+      params: [
+        { id: 'ParamBrowLY', to: 0.3, duration: 400, easing: 'easeOut' },
+        { id: 'ParamBrowRY', to: 0.3, duration: 400, easing: 'easeOut' },
+        { id: 'ParamEyeBallX', to: 0, duration: 300, easing: 'easeOut' },
+      ],
+      duration: 2000,
+      bubble: { getText: () => i18n.t('behavior.focusedReading.discovery'), probability: 0.2 },
+    },
+    {
+      name: 'back-to-reading',
+      expression: 'gesture',
+      params: [
+        { id: 'ParamBrowLY', to: 0, duration: 500, easing: 'easeOut' },
+        { id: 'ParamBrowRY', to: 0, duration: 500, easing: 'easeOut' },
+        { id: 'ParamEyeBallY', to: -0.2, duration: 1000, easing: 'easeInOut' },
+      ],
+      duration: 8000,
+    },
+    {
+      name: 'satisfied-nod',
+      expression: 'default',
+      params: [
+        { id: 'ParamAngleY', to: 3, duration: 400, easing: 'easeInOut' },
+        { id: 'ParamEyeBallY', to: 0, duration: 500, easing: 'easeOut' },
+        { id: 'ParamEyeLSmile', to: 0.2, duration: 400, easing: 'easeOut' },
+        { id: 'ParamEyeRSmile', to: 0.2, duration: 400, easing: 'easeOut' },
+      ],
+      duration: 2000,
+      bubble: { getText: () => i18n.t('behavior.focusedReading.satisfied'), probability: 0.2 },
+    },
+  ],
+
+  interruptReaction: {
+    expression: 'surprise',
+    bubble: { getText: () => i18n.t('behavior.focusedReading.interrupt'), probability: 0.5 },
+    squish: 'soft',
+  },
+};
+
+// Study-eureka chain: deep-reading → pause → realize! → excited-nod → calm-down
+BehaviorChainEngine.STUDY_EUREKA_CHAIN = {
+  id: 'study-eureka',
+  category: 'work',
+  requirements: {
+    scenes: ['working', 'working_music'],
+    activity: 'studying',
+  },
+  weight: 0.2, // rare
+  cooldownMs: 1800000, // 30 min cooldown
+
+  steps: [
+    {
+      name: 'deep-reading',
+      expression: 'gesture',
+      params: [
+        { id: 'ParamAngleY', to: 5, duration: 2000, easing: 'easeInOut' },
+        { id: 'ParamEyeBallY', to: -0.2, duration: 1500, easing: 'easeOut' },
+      ],
+      duration: 8000,
+    },
+    {
+      name: 'pause',
+      params: [
+        { id: 'ParamEyeBallY', to: 0, duration: 800, easing: 'easeInOut' },
+        { id: 'ParamBrowLY', to: 0.2, duration: 500, easing: 'easeOut' },
+        { id: 'ParamBrowRY', to: 0.2, duration: 500, easing: 'easeOut' },
+      ],
+      duration: 2000,
+    },
+    {
+      name: 'realize',
+      expression: 'surprise',
+      squish: 'medium',
+      params: [
+        { id: 'ParamAngleY', to: -3, duration: 300, easing: 'spring' },
+        { id: 'ParamEyeLOpen', to: 1.0, duration: 200, easing: 'easeOut' },
+        { id: 'ParamEyeROpen', to: 1.0, duration: 200, easing: 'easeOut' },
+        { id: 'ParamBrowLY', to: 0.5, duration: 300, easing: 'easeOut' },
+        { id: 'ParamBrowRY', to: 0.5, duration: 300, easing: 'easeOut' },
+      ],
+      duration: 2000,
+      bubble: { getText: () => i18n.t('behavior.studyEureka.realize'), probability: 0.6 },
+    },
+    {
+      name: 'excited-nod',
+      expression: 'waku',
+      params: [
+        { id: 'ParamAngleY', to: 3, duration: 400, easing: 'easeInOut' },
+        { id: 'ParamEyeLSmile', to: 0.4, duration: 400, easing: 'easeOut' },
+        { id: 'ParamEyeRSmile', to: 0.4, duration: 400, easing: 'easeOut' },
+      ],
+      duration: 3000,
+      bubble: { getText: () => i18n.t('behavior.studyEureka.excited'), probability: 0.6 },
+    },
+    {
+      name: 'calm-down',
+      expression: 'gesture',
+      params: [
+        { id: 'ParamAngleY', to: 5, duration: 1000, easing: 'easeInOut' },
+        { id: 'ParamEyeBallY', to: -0.2, duration: 1000, easing: 'easeOut' },
+        { id: 'ParamEyeLSmile', to: 0, duration: 500, easing: 'easeOut' },
+        { id: 'ParamEyeRSmile', to: 0, duration: 500, easing: 'easeOut' },
+        { id: 'ParamBrowLY', to: 0, duration: 500, easing: 'easeOut' },
+        { id: 'ParamBrowRY', to: 0, duration: 500, easing: 'easeOut' },
+      ],
+      duration: 5000,
+    },
+  ],
+
+  interruptReaction: {
+    expression: 'waku',
+    bubble: { getText: () => i18n.t('behavior.studyEureka.interrupt'), probability: 0.7 },
+    squish: 'soft',
+  },
+};
+
+// Study-fatigue chain: notice-fatigue → stretch → relax-sigh → back-to-studying
+BehaviorChainEngine.STUDY_FATIGUE_CHAIN = {
+  id: 'study-fatigue',
+  category: 'work',
+  requirements: {
+    scenes: ['working', 'working_music'],
+    activity: 'studying',
+    maxEnergy: 0.5,
+  },
+  weight: 0.8,
+  cooldownMs: 900000, // 15 min cooldown
+
+  steps: [
+    {
+      name: 'notice-fatigue',
+      expression: 'smalleye',
+      params: [
+        { id: 'ParamEyeLOpen', to: 0.6, duration: 2000, easing: 'easeInOut' },
+        { id: 'ParamEyeROpen', to: 0.6, duration: 2000, easing: 'easeInOut' },
+      ],
+      duration: 3000,
+      bubble: { getText: () => i18n.t('behavior.studyFatigue.notice'), probability: 0.4 },
+    },
+    {
+      name: 'stretch',
+      expression: 'default',
+      params: [
+        { id: 'ParamBodyAngleX', to: -3, duration: 1500, easing: 'easeInOut' },
+        { id: 'ParamEyeLOpen', to: 1.0, duration: 500, easing: 'easeOut' },
+        { id: 'ParamEyeROpen', to: 1.0, duration: 500, easing: 'easeOut' },
+      ],
+      duration: 5000,
+      bubble: { getText: () => i18n.t('behavior.studyFatigue.stretch'), probability: 0.4 },
+    },
+    {
+      name: 'relax-sigh',
+      expression: 'smalleye',
+      params: [
+        { id: 'ParamBodyAngleX', to: 0, duration: 1000, easing: 'easeOut' },
+        { id: 'ParamBreath', to: 0.5, duration: 2000, easing: 'easeInOut' },
+      ],
+      duration: 3000,
+      bubble: { getText: () => i18n.t('behavior.studyFatigue.sigh'), probability: 0.4 },
+    },
+    {
+      name: 'back-to-studying',
+      expression: 'gesture',
+      params: [
+        { id: 'ParamAngleY', to: 5, duration: 1500, easing: 'easeInOut' },
+        { id: 'ParamEyeBallY', to: -0.15, duration: 1000, easing: 'easeOut' },
+        { id: 'ParamBreath', to: 0.3, duration: 1000, easing: 'easeOut' },
+      ],
+      duration: 5000,
+    },
+  ],
+
+  interruptReaction: {
+    expression: 'surprise',
+    bubble: { getText: () => i18n.t('behavior.studyFatigue.interrupt'), probability: 0.5 },
+    squish: 'soft',
   },
 };

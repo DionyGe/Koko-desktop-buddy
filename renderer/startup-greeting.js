@@ -18,38 +18,85 @@ class StartupGreeting {
     this._getScene = fn;
   }
 
-  play() {
-    // Always try memory greeting first; main process controls probability
-    this._tryMemoryGreeting();
+  async play() {
+    // Priority 0: First-launch guide
+    const onboarded = await this._checkOnboarded();
+    if (!onboarded) {
+      this._playFirstLaunch();
+      return;
+    }
+
+    // Priority 1: Holiday greeting (pure date logic)
+    const holiday = await this._checkHoliday();
+    if (holiday) {
+      this._playSpecial(holiday);
+      return;
+    }
+
+    // Priority 2: Pool greeting
+    this._playPoolGreeting();
   }
 
-  async _tryMemoryGreeting() {
+  async _checkOnboarded() {
     try {
-      if (window.aniya && window.aniya.getMemoryGreeting) {
-        const memCtx = await window.aniya.getMemoryGreeting();
-        if (memCtx && memCtx.text) {
-          this._renderer.setExpression(memCtx.expression || 'grin');
-          this._renderer.squish('soft');
-          this._tts.setPriority(true);
-          this._tts.speak(memCtx.text).then(dur => {
-            this._bubble.show(memCtx.text, Math.max(4000, dur * 1000));
-            setTimeout(() => { this._tts.setPriority(false); }, Math.max(500, dur * 1000));
-          }).catch(() => { this._tts.setPriority(false); });
-          this._mood.adjust(+0.5);
-          console.log(`[App] Memory greeting: ${memCtx.text}`);
-          return;
-        }
+      if (window.aniya && window.aniya.getOnboarded) {
+        return await window.aniya.getOnboarded();
       }
-    } catch (e) {
-      console.warn('[App] Memory greeting failed, falling back to pool:', e.message);
+    } catch (_) {}
+    return true; // fail-safe: skip guide if IPC unavailable
+  }
+
+  async _playFirstLaunch() {
+    let charName = i18n.t('startup.defaultName');
+    try {
+      if (window.aniya && window.aniya.getCharacterConfig) {
+        const cfg = await window.aniya.getCharacterConfig();
+        if (cfg && cfg.name) charName = cfg.name;
+      }
+    } catch (_) {}
+
+    const welcome = i18n.t('startup.firstLaunch.welcome', { name: charName });
+    const tips = [
+      { text: i18n.t('startup.firstLaunch.tipClick', { name: charName }),      expr: 'waku' },
+      { text: i18n.t('startup.firstLaunch.tipRightClick', { name: charName }), expr: 'grin' },
+      { text: i18n.t('startup.firstLaunch.tipTray', { name: charName }),       expr: 'gesture' },
+    ];
+
+    // Step 1: Excited welcome
+    this._renderer.setExpression('star');
+    this._renderer.squish('hard');
+    this._particles.emit('confetti');
+    this._tts.setPriority(true);
+    this._tts.speak(welcome).then(dur => {
+      this._bubble.show(welcome, Math.max(5000, dur * 1000));
+      setTimeout(() => { this._tts.setPriority(false); }, Math.max(500, dur * 1000));
+    }).catch(() => { this._tts.setPriority(false); });
+    this._mood.adjust(+2);
+
+    // Step 2: Timed tips sequence
+    let delay = 6000;
+    for (const tip of tips) {
+      setTimeout(() => {
+        this._renderer.setExpression(tip.expr);
+        this._renderer.squish('soft');
+        this._bubble.show(tip.text, 5000);
+      }, delay);
+      delay += 6000;
     }
-    // Fallback to pool greeting
-    this._playPoolGreeting();
+
+    // Mark onboarding complete
+    setTimeout(() => {
+      if (window.aniya && window.aniya.setOnboarded) {
+        window.aniya.setOnboarded();
+      }
+    }, delay);
+
+    console.log('[App] First launch guide started');
   }
 
   async _playPoolGreeting() {
     // Fetch character name for greeting templates
-    let charName = '阿尼亚';
+    let charName = i18n.t('startup.defaultName');
     try {
       if (window.aniya && window.aniya.getCharacterConfig) {
         const cfg = await window.aniya.getCharacterConfig();
@@ -58,9 +105,11 @@ class StartupGreeting {
     } catch (_) {}
 
     const slot = StartupGreeting._getTimeSlot();
-    const pool = StartupGreeting.GREETINGS[slot];
-    const pick = pool[Math.floor(Math.random() * pool.length)];
-    const text = pick.text.replace(/\{name\}/g, charName);
+    const exprs = StartupGreeting.EXPRESSIONS[slot];
+    const texts = i18n.tAll(`startup.greeting.${slot}`);
+    const idx = Math.floor(Math.random() * texts.length);
+    const text = texts[idx].replace(/\{name\}/g, charName);
+    const pick = { expr: exprs[idx % exprs.length], text };
 
     this._renderer.setExpression(pick.expr);
     this._renderer.squish('soft');
@@ -86,6 +135,39 @@ class StartupGreeting {
     }, this._sleepMs);
   }
 
+  _playSpecial(special) {
+    this._renderer.setExpression(special.expression);
+    this._renderer.squish('hard');
+    if (special.particles) this._particles.emit(special.particles);
+    this._tts.setPriority(true);
+    this._tts.speak(special.text).then(dur => {
+      this._bubble.show(special.text, Math.max(6000, dur * 1000), null, 'anniversary');
+      setTimeout(() => { this._tts.setPriority(false); }, Math.max(500, dur * 1000));
+    }).catch(() => { this._tts.setPriority(false); });
+    this._mood.adjust(+2);
+    console.log(`[App] Special greeting: ${special.text}`);
+  }
+
+  // --- Holiday Greeting ---
+  async _checkHoliday() {
+    try {
+      const holiday = StartupGreeting._getTodayHoliday();
+      if (!holiday) return null;
+      const text = i18n.t(`holidays.${holiday.id}`);
+      if (!text || text === `holidays.${holiday.id}`) return null;
+      const expressions = {
+        halloween: 'costume', christmas: 'star', christmas_eve: 'star',
+        valentine: 'grin', white_day: 'grin', new_year: 'waku', labor_day: 'waku',
+      };
+      return {
+        text,
+        expression: expressions[holiday.id] || 'waku',
+        particles: 'confetti',
+      };
+    } catch (_) {}
+    return null;
+  }
+
   static _getTimeSlot() {
     const h = new Date().getHours();
     if (h >= 6 && h < 12) return 'morning';
@@ -95,32 +177,27 @@ class StartupGreeting {
   }
 }
 
-// Template greetings — {name} is replaced with character name at runtime
-StartupGreeting.GREETINGS = {
-  morning: [
-    { expr: 'waku', text: '早上好！今天也一起加油呀！' },
-    { expr: 'grin', text: '早上啦！好开心～' },
-    { expr: 'gesture', text: '早呀，昨晚睡好了嘛？' },
-    { expr: 'waku', text: '新的一天！冒险开始啦！' },
-    { expr: 'grin', text: '{name}准备好了哦' },
-  ],
-  afternoon: [
-    { expr: 'grin', text: '嘿，你来啦' },
-    { expr: 'gesture', text: '{name}在这里呢' },
-    { expr: 'waku', text: '哦，来了来了，要做什么呀？' },
-    { expr: 'surprise', text: '啊，是在叫{name}吗？' },
-    { expr: 'grin', text: '下午也加油呀！' },
-  ],
-  evening: [
-    { expr: 'grin', text: '晚上好，还要继续嘛？' },
-    { expr: 'smalleye', text: '天黑了呢...不要太勉强啦' },
-    { expr: 'gesture', text: '{name}会陪着你的' },
-    { expr: 'grin', text: '辛苦啦，{name}看着你呢' },
-  ],
-  lateNight: [
-    { expr: 'smalleye', text: '这么晚了...没事吧？' },
-    { expr: 'speechless', text: '...还没睡呢？' },
-    { expr: 'surprise', text: '诶，现在才来？{name}好困呀...' },
-    { expr: 'smalleye', text: '好晚了呢...快去睡啦' },
-  ],
+// Expression arrays — paired by index with i18n text arrays
+StartupGreeting.EXPRESSIONS = {
+  morning: ['waku', 'grin', 'gesture', 'waku', 'grin'],
+  afternoon: ['grin', 'gesture', 'waku', 'surprise', 'grin'],
+  evening: ['grin', 'smalleye', 'gesture', 'grin'],
+  lateNight: ['smalleye', 'speechless', 'surprise', 'smalleye'],
+};
+
+// Inline holiday detection (no IPC needed — pure date logic)
+StartupGreeting._HOLIDAYS = [
+  { month: 1, day: 1,   id: 'new_year' },
+  { month: 2, day: 14,  id: 'valentine' },
+  { month: 3, day: 14,  id: 'white_day' },
+  { month: 5, day: 1,   id: 'labor_day' },
+  { month: 10, day: 31, id: 'halloween' },
+  { month: 12, day: 24, id: 'christmas_eve' },
+  { month: 12, day: 25, id: 'christmas' },
+];
+StartupGreeting._getTodayHoliday = function () {
+  const now = new Date();
+  const m = now.getMonth() + 1;
+  const d = now.getDate();
+  return StartupGreeting._HOLIDAYS.find(h => h.month === m && h.day === d) || null;
 };
