@@ -20,7 +20,7 @@ try {
   // .env is optional
 }
 
-const { app, BrowserWindow, Tray, Menu, ipcMain, screen, shell, globalShortcut } = require('electron');
+const { app, BrowserWindow, Tray, Menu, ipcMain, screen, globalShortcut } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const { startServer } = require('./server');

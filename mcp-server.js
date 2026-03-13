@@ -137,7 +137,7 @@ function sendError(id, code, message) {
   process.stdout.write(`Content-Length: ${Buffer.byteLength(msg)}\r\n\r\n${msg}`);
 }
 
-function sendNotification(method, params) {
+function _sendNotification(method, params) {
   const msg = JSON.stringify({ jsonrpc: '2.0', method, params });
   process.stdout.write(`Content-Length: ${Buffer.byteLength(msg)}\r\n\r\n${msg}`);
 }

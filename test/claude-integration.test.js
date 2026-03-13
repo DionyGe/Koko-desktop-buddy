@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import fs from 'fs';
 import path from 'path';
 import os from 'os';
@@ -58,7 +58,6 @@ describe('claude-integration', () => {
       };
       fs.writeFileSync(path.join(tmpDir, '.claude.json'), JSON.stringify(existing));
 
-      const mtimeBefore = fs.statSync(path.join(tmpDir, '.claude.json')).mtimeMs;
       // Small delay to detect file modification
       const content = fs.readFileSync(path.join(tmpDir, '.claude.json'), 'utf-8');
 

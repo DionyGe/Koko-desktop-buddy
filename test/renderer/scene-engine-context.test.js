@@ -1,3 +1,4 @@
+/* global SceneEngine */
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import { setupRendererGlobals, loadRendererScript, cleanupRendererGlobals } from '../helpers/renderer-env.js';
 
